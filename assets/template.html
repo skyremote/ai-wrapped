@@ -667,9 +667,9 @@ if (D.value?.topPct != null) {
     <div class="content" style="color:#fff;text-shadow:0 .4cqw 2cqw rgba(0,0,0,.25)">
       <div class="kicker a" style="--d:.1s">Your ${AI} personality</div>
       <div class="h1 pop mt1" style="--d:.3s;font-size:15cqw">${esc(p.name || 'The Builder')}</div>
-      <div class="h3 a mt2" style="--d:.8s">${esc(p.tagline || '')}</div>
+      <div class="h3 a mt2" style="--d:.8s">${esc(MULTI ? (p.tagline || '').replace(/\bClaude\b/g, 'AI') : (p.tagline || ''))}</div>
       <div class="code mt3">${(p.legend || []).map((l, i) => `<div class="pop" style="--d:${1.2 + i*.15}s"><b>${l.letter}</b><small>${esc(l.word)}</small></div>`).join('')}</div>
-      <div class="body a mt3" style="--d:1.9s">${esc(p.desc || '')}</div>
+      <div class="body a mt3" style="--d:1.9s">${esc(MULTI ? (p.desc || '').replace(/\bClaude\b/g, 'AI') : (p.desc || ''))}</div>
       <div class="spacer"></div>
       ${(p.traits || []).length ? `<div class="traits">${p.traits.slice(0, 4).map((t, i) => `<div class="trait a" style="--d:${2.1 + i*.15}s"><span>${esc(t.label)}</span><span class="tm"><i style="width:${Math.round(Math.max(.04, Math.min(1, t.value || 0)) * 100)}%"></i></span><span>${Math.round(Math.min(1, t.value || 0) * 100)}%</span></div>`).join('')}</div>` : ''}
       ${p.runnerUp ? `<div class="small a mt2" style="--d:2.8s;opacity:.9">Runner-up: ${esc(p.runnerUp)}</div>` : ''}
