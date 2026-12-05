@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Claude Wrapped</title>
-<link rel="icon" href="__AIS_LOGO_DARK__">
+<title>AI Wrapped</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -145,7 +144,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 <main class="stage" id="stage">
   <div class="bars" id="bars"></div>
   <div class="chrome" id="chrome">
-    <span id="brandline">Claude Wrapped</span>
+    <span id="brandline">AI Wrapped</span>
     <span class="btns">
       <button id="btnPause" aria-label="Pause"><svg viewBox="0 0 24 24" id="icoPause"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
       <button id="btnSound" aria-label="Sound"><svg viewBox="0 0 24 24" id="icoSound"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
@@ -162,7 +161,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 <script>
 "use strict";
 /* ============================== data ============================== */
-const DEMO = {"year":2026,"name":"Alex","coverage":{"firstDay":"2026-01-06","lastDay":"2026-11-29","partial":false},"totals":{"sessions":812,"prompts":9431,"replies":61220,"activeHours":688,"claudeHours":1041,"activeDays":214,"longestStreak":41,"streakEnd":"2026-04-19","tokens":21400000000,"output":61000000,"claudeWords":2650000,"promptWords":210000,"linesWritten":420000,"filesTouched":5120,"subagents":1210,"commits":433,"pushes":201,"webSearches":2100,"toolCalls":121000,"projects":37,"versions":44,"medianSessionMin":22},"value":{"usd":18420,"perActiveDay":86.07,"topPct":2},"models":[{"name":"Opus 5.5","msgs":30000,"share":0.58},{"name":"Sonnet 5.5","msgs":12000,"share":0.21},{"name":"Fable 5.2","msgs":6000,"share":0.11},{"name":"Haiku 5.5","msgs":3000,"share":0.06},{"name":"Opus 5","msgs":2000,"share":0.04}],"projects":[{"name":"saas-dashboard","hours":212,"sessions":140,"prompts":2100},{"name":"portfolio-site","hours":96,"sessions":61,"prompts":820},{"name":"n8n-agents","hours":71,"sessions":88,"prompts":760},{"name":"newsletter","hours":40,"sessions":30,"prompts":410},{"name":"scraper","hours":22,"sessions":19,"prompts":160}],"skills":[{"name":"frontend-design","count":212},{"name":"code-review","count":160},{"name":"linkedin-post","count":88},{"name":"pdf","count":41},{"name":"deploy","count":30}],"slash":[],"tools":[{"name":"Bash","count":41000},{"name":"Read","count":33000},{"name":"Edit","count":21000},{"name":"Write","count":9000},{"name":"Grep","count":7000},{"name":"MCP","count":5000}],"mcp":[],"langs":[{"name":"TypeScript","share":0.41},{"name":"Python","share":0.22},{"name":"Markdown","share":0.17},{"name":"CSS","share":0.1},{"name":"SQL","share":0.06},{"name":"Shell","share":0.04}],"useCases":[{"name":"Building apps & sites","share":0.38},{"name":"Fixing bugs","share":0.21},{"name":"Automation & agents","share":0.15},{"name":"Writing & content","share":0.11},{"name":"Data & analysis","share":0.08},{"name":"Research & learning","share":0.07}],"clock":{"hours":[40,22,9,3,1,2,8,40,160,300,410,420,330,380,460,470,420,300,240,260,310,290,180,90],"peakHour":15,"peakLabel":"3 PM","label":"Afternoon Grinder"},"weekdays":[300,1700,1900,1800,1750,1500,481],"heat":{},"biggestDay":{"date":"2026-03-14","prompts":312,"hours":13.5,"claudeHours":31.2,"sessions":19},"longestSession":{"project":"saas-dashboard","minutes":512,"date":"2026-02-02","prompts":88},"receipts":{"absolutelyRight":87,"please":342,"thanks":289,"sorry":12,"swears":19,"pushback":140,"interrupts":220,"allCaps":9,"questions":2100,"wow":61},"firstPrompt":{"date":"2026-01-06","text":"help me set up a next.js app with auth","project":"saas-dashboard"},"personality":{"key":"architect","name":"The Architect","tagline":"You came to build, and you built a lot.","desc":"Most of your Claude time went into making things: new files, big edits, whole systems. You think in blueprints and let Claude lay the bricks.","colors":["#FF6B35","#FFD23F"],"runnerUp":"The Shipper","code":"BDOM","legend":[{"letter":"B","word":"Builder"},{"letter":"D","word":"Delegator"},{"letter":"O","word":"Owl"},{"letter":"M","word":"Marathon"}],"traits":[{"label":"Builder","value":.72},{"label":"Night owl","value":.31},{"label":"Delegator","value":.55},{"label":"Marathoner","value":.4}]}};
+const DEMO = {"year":2026,"name":"Alex","multi":true,"stack":[{"key":"claude","name":"Claude Code","hours":512,"prompts":6890,"sessions":640,"days":201,"tokens":21400000000,"topModel":"Opus 5.5","share":0.66},{"key":"codex","name":"Codex (ChatGPT)","hours":174,"prompts":1730,"sessions":122,"days":88,"tokens":4100000000,"topModel":"gpt-6.1","share":0.22},{"key":"cursor","name":"Cursor","hours":61,"prompts":811,"sessions":50,"days":41,"tokens":0,"topModel":null,"share":0.08},{"key":"chatgpt","name":"ChatGPT","hours":29,"prompts":412,"sessions":96,"days":57,"tokens":0,"topModel":"gpt-6","share":0.04}],"coverage":{"firstDay":"2026-01-06","lastDay":"2026-11-29","partial":false},"totals":{"sessions":812,"prompts":9431,"replies":61220,"activeHours":688,"claudeHours":1041,"activeDays":214,"longestStreak":41,"streakEnd":"2026-04-19","tokens":21400000000,"output":61000000,"claudeWords":2650000,"promptWords":210000,"linesWritten":420000,"filesTouched":5120,"subagents":1210,"commits":433,"pushes":201,"webSearches":2100,"toolCalls":121000,"projects":37,"versions":44,"medianSessionMin":22},"value":{"usd":18420,"perActiveDay":86.07,"topPct":2},"models":[{"name":"Opus 5.5","msgs":30000,"share":0.58},{"name":"Sonnet 5.5","msgs":12000,"share":0.21},{"name":"Fable 5.2","msgs":6000,"share":0.11},{"name":"Haiku 5.5","msgs":3000,"share":0.06},{"name":"Opus 5","msgs":2000,"share":0.04}],"projects":[{"name":"saas-dashboard","hours":212,"sessions":140,"prompts":2100},{"name":"portfolio-site","hours":96,"sessions":61,"prompts":820},{"name":"n8n-agents","hours":71,"sessions":88,"prompts":760},{"name":"newsletter","hours":40,"sessions":30,"prompts":410},{"name":"scraper","hours":22,"sessions":19,"prompts":160}],"skills":[{"name":"frontend-design","count":212},{"name":"code-review","count":160},{"name":"linkedin-post","count":88},{"name":"pdf","count":41},{"name":"deploy","count":30}],"slash":[],"tools":[{"name":"Bash","count":41000},{"name":"Read","count":33000},{"name":"Edit","count":21000},{"name":"Write","count":9000},{"name":"Grep","count":7000},{"name":"MCP","count":5000}],"mcp":[],"langs":[{"name":"TypeScript","share":0.41},{"name":"Python","share":0.22},{"name":"Markdown","share":0.17},{"name":"CSS","share":0.1},{"name":"SQL","share":0.06},{"name":"Shell","share":0.04}],"useCases":[{"name":"Building apps & sites","share":0.38},{"name":"Fixing bugs","share":0.21},{"name":"Automation & agents","share":0.15},{"name":"Writing & content","share":0.11},{"name":"Data & analysis","share":0.08},{"name":"Research & learning","share":0.07}],"clock":{"hours":[40,22,9,3,1,2,8,40,160,300,410,420,330,380,460,470,420,300,240,260,310,290,180,90],"peakHour":15,"peakLabel":"3 PM","label":"Afternoon Grinder"},"weekdays":[300,1700,1900,1800,1750,1500,481],"heat":{},"biggestDay":{"date":"2026-03-14","prompts":312,"hours":13.5,"claudeHours":31.2,"sessions":19},"longestSession":{"project":"saas-dashboard","minutes":512,"date":"2026-02-02","prompts":88},"receipts":{"absolutelyRight":87,"please":342,"thanks":289,"sorry":12,"swears":19,"pushback":140,"interrupts":220,"allCaps":9,"questions":2100,"wow":61},"firstPrompt":{"date":"2026-01-06","text":"help me set up a next.js app with auth","project":"saas-dashboard"},"personality":{"key":"architect","name":"The Architect","tagline":"You came to build, and you built a lot.","desc":"Most of your Claude time went into making things: new files, big edits, whole systems. You think in blueprints and let Claude lay the bricks.","colors":["#FF6B35","#FFD23F"],"runnerUp":"The Shipper","code":"BDOM","legend":[{"letter":"B","word":"Builder"},{"letter":"D","word":"Delegator"},{"letter":"O","word":"Owl"},{"letter":"M","word":"Marathon"}],"traits":[{"label":"Builder","value":.72},{"label":"Night owl","value":.31},{"label":"Delegator","value":.55},{"label":"Marathoner","value":.4}]}};
 (function fillDemoHeat(){ const d=new Date(2026,0,6); for(let i=0;i<328;i++){ const r=Math.sin(i*1.7)*0.5+0.5; if(r>0.3){ const k=d.toISOString().slice(0,10); DEMO.heat[k]=Math.round(r*60);} d.setDate(d.getDate()+1);} })();
 
 const raw = document.getElementById('wrapped-data').textContent.trim();
@@ -170,7 +169,6 @@ let D; try { D = JSON.parse(raw); } catch { D = null; }
 const params = new URLSearchParams(location.search);
 if (!D || params.has('demo')) D = DEMO;
 const MUTED_START = params.has('mute');
-const LOGO_DARK = "__AIS_LOGO_DARK__", LOGO_LIGHT = "__AIS_LOGO_LIGHT__";
 
 /* ============================== helpers ============================== */
 const $ = s => document.querySelector(s);
@@ -292,6 +290,10 @@ const add = (o) => S.push(Object.assign({ dur: 7500, energy: 2 }, o));
 const firstName = D.name && D.name !== 'You' ? D.name : null;
 const topModel = (D.models || [])[0];
 const CH = D.chat || null;
+// The stack: one row per AI tool that had history. With more than one, the story says "AI".
+const STACK = D.stack || [];
+const MULTI = STACK.length > 1;
+const AI = MULTI ? 'AI' : (STACK[0] && !/^claude/.test(STACK[0].key) ? STACK[0].name : 'Claude');
 const sessWord = T.codeSessions === 0 && CH ? 'chats' : CH ? 'sessions and chats' : 'sessions';
 const hours = T.activeHours || 0;
 const useMin = hours < 2, timeN = useMin ? Math.max(1, T.minutes || Math.round(hours * 60)) : hours, timeU = useMin ? 'minutes' : 'hours';
@@ -299,23 +301,23 @@ const useMin = hours < 2, timeN = useMin ? Math.max(1, T.minutes || Math.round(h
 // 1. Cover
 add({ id: 'cover', theme: 'cream', dur: 0, energy: 0, html: () => `
   <svg class="ring" viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs>
-  <text fill="${P.cream.ac}"><textPath href="#cp">claude wrapped ${YEAR} &#183; your year with claude &#183; claude wrapped ${YEAR} &#183; your year &#183;</textPath></text></svg>
+  <text fill="${P.cream.ac}"><textPath href="#cp">ai wrapped ${YEAR} &#183; your year with ${AI.toLowerCase()} &#183; ai wrapped ${YEAR} &#183; your year &#183;</textPath></text></svg>
   ${shapes([{k:'flower',x:-18,y:68,w:56,c:P.cream.ac,t:18},{k:'circle',x:72,y:3,w:32,c:'#6C4BFF',t:12}])}
   <div class="content">
     <div class="kicker a" style="--d:.1s">${firstName ? esc(firstName) + ', this is' : 'This is'}</div>
-    <div class="h1 a mt1" style="--d:.2s;font-size:19cqw">Your ${YEAR}<br>Claude<br>Wrapped</div>
-    <div class="body a mt2" style="--d:.45s;max-width:70cqw">Every session, every prompt, and every late night with Claude, wrapped into one story.</div>
+    <div class="h1 a mt1" style="--d:.2s;font-size:19cqw">Your ${YEAR}<br>AI<br>Wrapped</div>
+    <div class="body a mt2" style="--d:.45s;max-width:70cqw">Every session, every prompt, and every late night with ${AI}, wrapped into one story.</div>
     <div class="spacer"></div>
     <div class="a" style="--d:.7s"><button class="start" id="startBtn"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Let's go</button></div>
-    <div class="small a mt2" style="--d:.9s">Sound on for the full experience. Made from your Claude history on this computer. Nothing leaves it.</div>
+    <div class="small a mt2" style="--d:.9s">Sound on for the full experience. Made from the history your AI tools keep on this computer. Nothing leaves it.</div>
   </div>` });
 
 // 2. Intro
 add({ id: 'intro', theme: 'orange', dur: 6000, energy: 1, html: () => `
   ${shapes([{k:'circle',x:58,y:-6,w:70,c:'#FF8E5E',t:16},{k:'star',x:-10,y:70,w:46,c:'#161412',t:20,r:60},{k:'stripes',x:68,y:74,w:34,c:'#FFF6EA',o:.5}])}
   <div class="content" style="justify-content:center">
-    <div class="h1 a" style="--d:.15s">${YEAR} was a big year for you and Claude.</div>
-    <div class="h3 a mt3" style="--d:1.4s">You asked. Claude built.<br>Let's look back at all of it.</div>
+    <div class="h1 a" style="--d:.15s">${YEAR} was a big year for you and ${AI}.</div>
+    <div class="h3 a mt3" style="--d:1.4s">You asked. ${AI} built.<br>Let's look back at all of it.</div>
   </div>` });
 
 // 3. First prompt
@@ -345,7 +347,7 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
     return `<div class="mon"><div class="mn">${mn.slice(0,3)}</div><div class="cal">${cells.join('')}</div></div>`; }).join('');
   return `<div class="content">
     <div class="kicker a" style="--d:.1s">Showing up</div>
-    <div class="h1 a mt1" style="--d:.2s">You opened Claude on <span style="color:#6C4BFF">${fmt(T.activeDays)}</span> days this year.</div>
+    <div class="h1 a mt1" style="--d:.2s">You ${MULTI ? 'worked with AI' : 'opened ' + AI} on <span style="color:#6C4BFF">${fmt(T.activeDays)}</span> days this year.</div>
     <div class="months mt3">${months}</div>
     <div class="spacer"></div>
     ${T.longestStreak > 1 ? `<div class="h3 a" style="--d:2.2s">Your longest streak: ${plural(T.longestStreak, 'day')} in a row${T.streakEnd ? ', ending ' + dateLong(T.streakEnd) : ''}.</div>` : ''}
@@ -363,7 +365,7 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
     ${shapes([{k:'star',x:72,y:38,w:30,c:'#C8F43A',t:22,r:90},{k:'ring',x:-22,y:34,w:36,c:'#FF7AB8'}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">Quick game</div>
-      <div class="h2 a mt1" style="--d:.2s">How many ${useHours ? 'hours do you think you spent with Claude' : 'prompts do you think you sent'} this year?</div>
+      <div class="h2 a mt1" style="--d:.2s">How many ${useHours ? 'hours do you think you spent with ' + AI : 'prompts do you think you sent'} this year?</div>
       <div class="spacer"></div>
       <div class="opts">${opts.map((o, i) => `<button class="opt a" style="--d:${.5 + i*.15}s" data-right="${o.right}"><span>${fmt(o.v)}</span><span class="mark"></span></button>`).join('')}</div>
       <div class="h3 mt2" id="quizMsg" style="min-height:8cqw"></div>
@@ -383,11 +385,30 @@ add({ id: 'hours', theme: 'pink', dur: 8000, energy: 3, cue: 'impact', html: () 
     <div class="spacer"></div>
     <div class="h2 a" style="--d:.2s">You spent</div>
     <div class="big a" style="--d:.35s;font-size:${bigSize(fmt(timeN))}cqw" data-count="${timeN}">0</div>
-    <div class="h2 a" style="--d:.5s">${timeU} with Claude.</div>
+    <div class="h2 a" style="--d:.5s">${timeU} with ${AI}.</div>
     <div class="spacer"></div>
     <div class="h3 a" style="--d:1.6s">That's ${hours >= 48 ? fmt(Math.round(hours / 24)) + ' full days' : hours >= 8 ? Math.round(hours / 8) + ' full workdays' : 'a solid start'}.</div>
-    ${T.claudeHours > hours * 1.15 ? `<div class="body a mt2" style="--d:2.2s">And because you ran sessions side by side, Claude itself logged <b>${fmt(T.claudeHours)} hours</b> of work for you.</div>` : ''}
+    ${T.claudeHours > hours * 1.15 ? `<div class="body a mt2" style="--d:2.2s">And because you ran sessions side by side, ${MULTI ? 'your agents' : AI + ' itself'} logged <b>${fmt(T.claudeHours)} hours</b> of work for you.</div>` : ''}
   </div>` });
+
+// 6b. The stack (only when more than one AI tool has history)
+if (MULTI) {
+  const [s1, ...srest] = STACK;
+  const sub = x => `${fmt(x.hours)} hours` + (x.prompts ? ` &#183; ${plural(x.prompts, 'prompt')}` : x.tokens ? ` &#183; ${short(x.tokens)} tokens` : '');
+  add({ id: 'stack', theme: 'forest', dur: 9000, energy: 3, html: () => `
+    ${shapes([{k:'stripes',x:70,y:66,w:36,c:'#FFC53D',o:.3,r:-10},{k:'circle',x:-20,y:80,w:48,c:'#A3F0C4',o:.25}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">Your AI stack</div>
+      <div class="h2 a mt1" style="--d:.2s">${STACK.length} tools did the work. ${esc(s1.name)} did the most.</div>
+      <div class="hero1 a mt3" style="--d:.5s;background:#A3F0C4;color:#0F3B2D">
+        <div class="disc" style="background:#FFC53D;color:#161412">1</div>
+        <div style="min-width:0"><div class="h2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s1.name)}</div><div class="small" style="opacity:.8">${sub(s1)}</div></div>
+      </div>
+      <div class="rank">${srest.slice(0, 5).map((x, i) => `<div class="row slideL" style="--d:${.9 + i*.15}s"><span class="n" style="color:#FFC53D">${i+2}</span><span class="t"><b>${esc(x.name)}</b><small>${sub(x)}</small></span></div>`).join('')}</div>
+      <div class="spacer"></div>
+      <div class="foot a" style="--d:2.2s">Two tools running in the same minute count once in your total, so these rows add up to more than it.</div>
+    </div>` });
+}
 
 // 7. Prompts and words
 {
@@ -399,7 +420,7 @@ add({ id: 'hours', theme: 'pink', dur: 8000, energy: 3, cue: 'impact', html: () 
     <div class="content">
       <div class="kicker a" style="--d:.1s">The conversation</div>
       <div class="h1 a mt1" style="--d:.2s">You sent <span data-count="${T.prompts}">0</span> prompts.</div>
-      <div class="h2 a mt2" style="--d:1.2s">Claude wrote back ${short(T.claudeWords)} words.</div>
+      <div class="h2 a mt2" style="--d:1.2s">${AI} wrote back ${short(T.claudeWords)} words.</div>
       <div class="spacer"></div>
       <div class="books">${Array.from({ length: nBooks }, (_, i) => `<i style="height:${(nBooks > 18 ? 12 : 18) + (i*37)%(nBooks > 18 ? 8 : 14)}cqw;background:${bookColors[i % bookColors.length]};--d:${(1.8 + i*0.06).toFixed(2)}s"></i>`).join('')}</div>
       <div class="h3 a mt2" style="--d:2.4s">${novels >= 1 ? `That's about ${fmt(Math.round(novels))} novel${Math.round(novels) === 1 ? '' : 's'} worth of words.` : `That's ${fmt(T.claudeWords)} words, written just for you.`}</div>
@@ -516,7 +537,7 @@ if ((D.useCases || []).length) {
   add({ id: 'usecases', theme: 'pink', dur: 8500, energy: 3, html: () => `
     <div class="content">
       <div class="kicker a" style="--d:.1s">Your genres</div>
-      <div class="h2 a mt1" style="--d:.2s">You used Claude for ${plural(D.useCases.length, 'kind')} of work. Your top genre was ${esc(top1.name)}.</div>
+      <div class="h2 a mt1" style="--d:.2s">You used ${AI} for ${plural(D.useCases.length, 'kind')} of work. Your top genre was ${esc(top1.name)}.</div>
       <div style="position:relative;width:${W}cqw;height:${H}cqw;margin-top:4cqw">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:${c.x - c.r}cqw;top:${c.y - c.r}cqw;width:${2*c.r}cqw;height:${2*c.r}cqw;border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.5cqw"><div><div style="font-weight:800;font-size:${Math.max(3, c.r/3.2)}cqw;line-height:1">${pct(c.u.share)}</div><div style="font-weight:700;font-size:${Math.max(2.4, c.r/7)}cqw;line-height:1.1;margin-top:.6cqw">${esc(c.u.name)}</div></div></div>`).join('')}</div>
     </div>` });
 }
@@ -542,7 +563,7 @@ if ((D.langs || []).length) {
     return `<line x1="${50 + r0*Math.cos(a)}" y1="${50 + r0*Math.sin(a)}" x2="${50 + r1*Math.cos(a)}" y2="${50 + r1*Math.sin(a)}" stroke="${h === ph ? '#FF7AB8' : '#F3EEE3'}" stroke-width="3.4" stroke-linecap="round" class="pop" style="--d:${(.6 + h*.04).toFixed(2)}s;transform-origin:50px 50px"/>`; }).join('');
   add({ id: 'clock', theme: 'night', dur: 8000, energy: 2, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Your Claude clock</div>
+      <div class="kicker a" style="--d:.1s">Your ${AI} clock</div>
       <div class="h1 a mt1" style="--d:.2s">You're ${/^[aeiou]/i.test(D.clock?.label || 'Builder') ? 'an' : 'a'} <span style="color:#FF7AB8">${esc(D.clock?.label || 'Builder')}</span>.</div>
       <svg viewBox="0 0 100 100" class="mt2" style="width:78cqw;align-self:center;overflow:visible">${bars}
         <text x="50" y="47" text-anchor="middle" fill="#F3EEE3" style="font:800 7px var(--display)">${esc(D.clock?.peakLabel || '')}</text>
@@ -566,7 +587,7 @@ if (D.biggestDay) {
       <div class="tiles mt3">
         <div class="tile pop" style="--d:.7s;background:#161412;color:#FFF6EA"><b data-count="${b.prompts}">0</b><span>prompts</span></div>
         <div class="tile pop" style="--d:.85s;background:#FFF6EA;color:#161412"><b>${fmt(b.sessions)}</b><span>${sessWord}</span></div>
-        ${b.claudeHours ? `<div class="tile pop" style="--d:1s;background:#FFF6EA;color:#161412"><b>${b.claudeHours}</b><span>hours of Claude work${b.hours && b.claudeHours > b.hours * 1.2 ? ' in ' + b.hours + ' real hours' : ''}</span></div>` : ''}
+        ${b.claudeHours ? `<div class="tile pop" style="--d:1s;background:#FFF6EA;color:#161412"><b>${b.claudeHours}</b><span>hours of ${AI} work${b.hours && b.claudeHours > b.hours * 1.2 ? ' in ' + b.hours + ' real hours' : ''}</span></div>` : ''}
         <div class="tile pop" style="--d:1.15s;background:#161412;color:#FFF6EA"><b>${DAYS[dt(b.date).getDay()].slice(0,3)}</b><span>${DAYS[dt(b.date).getDay()]}, ${dateLong(b.date)}</span></div>
       </div>
       <div class="spacer"></div>
@@ -578,16 +599,16 @@ if (D.biggestDay) {
 {
   const r = D.receipts || {};
   const all = [
-    { v: r.absolutelyRight, l: 'times Claude said "You\'re absolutely right"', q: r.absolutelyRight ? (r.absolutelyRight > 50 ? 'It meant it every time.' : 'Claude has been working on it.') : 'Zero. Claude grew up this year.', force: true },
-    { v: r.please, l: 'times you said please', q: r.please ? 'Claude noticed.' : 'Not once. Bold.', force: true },
+    { v: r.absolutelyRight, l: 'times ' + AI + ' said "You\'re absolutely right"', q: r.absolutelyRight ? (r.absolutelyRight > 50 ? 'It meant it every time.' : AI + ' has been working on it.') : 'Zero. ' + AI + ' grew up this year.', force: true },
+    { v: r.please, l: 'times you said please', q: r.please ? AI + ' noticed.' : 'Not once. Bold.', force: true },
     { v: r.interrupts, l: 'times you hit Esc mid-answer', q: 'You know what you want.', force: true },
     { v: r.thanks, l: 'times you said thank you', q: 'Manners never go out of style.' },
-    { v: r.pushback, l: 'times you told Claude it was wrong', q: 'Keeping it honest.' },
-    { v: r.wow, l: 'times Claude got a "wow" or "perfect"', q: 'Those were good days.' },
-    { v: r.swears, l: 'times you swore at Claude', q: 'It happens to the best of us.' },
-    { v: T.commits, l: 'commits Claude helped you ship', q: 'Out the door.' },
+    { v: r.pushback, l: 'times you told ' + AI + ' it was wrong', q: 'Keeping it honest.' },
+    { v: r.wow, l: 'times ' + AI + ' got a "wow" or "perfect"', q: 'Those were good days.' },
+    { v: r.swears, l: 'times you swore at ' + AI, q: 'It happens to the best of us.' },
+    { v: T.commits, l: 'commits ' + AI + ' helped you ship', q: 'Out the door.' },
     { v: T.subagents, l: 'subagents you put to work', q: 'Your own little team.' },
-    { v: T.linesWritten, l: 'lines of code and text Claude wrote', q: 'Line by line.' },
+    { v: T.linesWritten, l: 'lines of code and text ' + AI + ' wrote', q: 'Line by line.' },
     { v: r.allCaps, l: 'prompts typed in ALL CAPS', q: 'WE HEARD YOU.' },
   ];
   const forced = all.filter(x => x.force);
@@ -608,7 +629,7 @@ if ((D.value?.usd || 0) > 0) {
     ${shapes([{k:'star',x:58,y:54,w:46,c:'#FFC53D',t:30,r:180,o:.9},{k:'circle',x:-14,y:60,w:30,c:'#E2653A'}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">The bill you didn't pay</div>
-      <div class="h2 a mt1" style="--d:.2s">At API prices, your year with Claude was worth</div>
+      <div class="h2 a mt1" style="--d:.2s">${MULTI ? 'At API prices, your Claude Code usage alone was worth' : 'At API prices, your year with Claude was worth'}</div>
       <div class="big a" style="--d:.5s;color:#FFC53D;font-size:${D.value.usd >= 100000 ? 19 : 23}cqw;margin-top:3cqw">$<span data-count="${D.value.usd}">0</span></div>
       <div class="h3 a mt2" style="--d:1.3s">That's about $${fmt(D.value.perActiveDay)} for every day you showed up, across ${short(T.tokens)} tokens.</div>
       <div class="spacer"></div>
@@ -638,13 +659,13 @@ if (D.value?.topPct != null) {
     ${shapes([{k:'flower',x:-20,y:56,w:80,c:'#6C4BFF',t:10,o:.7},{k:'flower',x:46,y:-10,w:70,c:'#FF7AB8',t:12,o:.6}])}
     <div class="content" style="justify-content:center">
       <div class="h2 a" style="--d:.1s">One more thing.</div>
-      <div class="h1 a mt2" style="--d:1.1s">We figured out your Claude personality.</div>
+      <div class="h1 a mt2" style="--d:1.1s">We figured out your ${AI} personality.</div>
     </div>` });
   const c1 = p.colors?.[0] || '#6C4BFF', c2 = p.colors?.[1] || '#FF7AB8';
   add({ id: 'persona', theme: 'ink', dur: 11000, energy: 4, cue: 'impact', bg: c1, html: () => `
     <div class="aura"><i style="width:90cqw;height:90cqw;left:-20cqw;top:-10cqw;background:${c1}"></i><i style="width:80cqw;height:80cqw;right:-25cqw;top:40cqh;background:${c2};animation-delay:-3s"></i><i style="width:60cqw;height:60cqw;left:10cqw;bottom:-20cqw;background:#161412;opacity:.6;animation-delay:-6s"></i></div>
     <div class="content" style="color:#fff;text-shadow:0 .4cqw 2cqw rgba(0,0,0,.25)">
-      <div class="kicker a" style="--d:.1s">Your Claude personality</div>
+      <div class="kicker a" style="--d:.1s">Your ${AI} personality</div>
       <div class="h1 pop mt1" style="--d:.3s;font-size:15cqw">${esc(p.name || 'The Builder')}</div>
       <div class="h3 a mt2" style="--d:.8s">${esc(p.tagline || '')}</div>
       <div class="code mt3">${(p.legend || []).map((l, i) => `<div class="pop" style="--d:${1.2 + i*.15}s"><b>${l.letter}</b><small>${esc(l.word)}</small></div>`).join('')}</div>
@@ -658,13 +679,13 @@ if (D.value?.topPct != null) {
 // 22. Summary share card
 add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
   <div class="content">
-    <div class="kicker a" style="--d:.1s;text-align:center">Your ${YEAR} Claude Wrapped</div>
-    <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="Your Claude Wrapped summary card">
+    <div class="kicker a" style="--d:.1s;text-align:center">Your ${YEAR} AI Wrapped</div>
+    <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="Your AI Wrapped summary card">
     <div class="swatches" id="swatches"></div>
     <div class="actions"><button id="saveBtn">Save image</button><button class="ghost" id="shareBtn">Share</button><button class="ghost" id="replayBtn">Replay</button></div>
     ${D.coverage?.partial ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">Your ${CH ? 'Claude Code ' : ''}history starts ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}. Claude Code clears old sessions after 30 days by default. Set "cleanupPeriodDays": 400 in ~/.claude/settings.json for a full Wrapped next year.</div>` : ''}
-    <div class="presented">Presented by <img src="${LOGO_DARK}" alt="AIS"></div>
-    <div class="unofficial">An unofficial fan project. Not affiliated with Anthropic or Spotify.</div>
+    <div class="presented">AI Wrapped</div>
+    <div class="unofficial">Built on Claude Wrapped by Nate Herk. An unofficial fan project, not affiliated with Anthropic, OpenAI, Cursor, xAI or Spotify.</div>
   </div>`,
   enter(el) { Card.mount(el); } });
 
@@ -681,7 +702,6 @@ const Card = (() => {
   async function draw() {
     const th = THEMES[theme]; const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d');
     try { await document.fonts.load('800 100px "Bricolage Grotesque"'); await document.fonts.load('700 30px "JetBrains Mono"'); } catch {}
-    imgs.dark ||= await load(LOGO_DARK); imgs.light ||= await load(LOGO_LIGHT);
     const F = (w, s, fam = 'Bricolage Grotesque') => `${w} ${s}px "${fam}", Arial, sans-serif`;
     const M = (w, s) => F(w, s, 'JetBrains Mono');
     const fit = (txt, w, max, min, weight = 800) => { let s = max; x.font = F(weight, s); while (s > min && x.measureText(txt).width > w) { s -= 2; x.font = F(weight, s); } return s; };
@@ -691,13 +711,13 @@ const Card = (() => {
     x.fillStyle = th.panel; x.globalAlpha = .9; x.beginPath(); x.arc(980, 170, 230, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1;
     x.fillStyle = th.ac; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, r = 70 + 16 * Math.sin(a * 6); x.lineTo(980 + r * Math.cos(a), 170 + r * Math.sin(a)); } x.fill();
     // header
-    x.fillStyle = th.fg; x.font = M(700, 30); x.fillText(`CLAUDE WRAPPED ${YEAR}`, 80, 120);
+    x.fillStyle = th.fg; x.font = M(700, 30); x.fillText(`AI WRAPPED ${YEAR}`, 80, 120);
     const nm = firstName ? `${firstName}'s year` : 'My year'; x.font = F(800, 96); x.fillText(ell(nm, 720), 80, 230);
-    x.font = F(800, 96); x.fillText('with Claude', 80, 322);
+    x.font = F(800, 96); x.fillText('with ' + AI, 80, 322);
     // personality panel
     const p = D.personality || {};
     x.fillStyle = th.panel; roundRect(x, 70, 380, 940, 330, 44); x.fill();
-    x.fillStyle = th.pfg; x.font = M(700, 26); x.fillText('MY CLAUDE PERSONALITY', 120, 450);
+    x.fillStyle = th.pfg; x.font = M(700, 26); x.fillText('MY ' + AI.toUpperCase() + ' PERSONALITY', 120, 450);
     const ps = fit(p.name || 'The Builder', 840, 120, 60); x.font = F(800, ps); x.fillText(p.name || 'The Builder', 120, 450 + ps + 10);
     { const lg = (p.legend || []).map(l => `${l.letter} ${l.word}`).join('  ·  '); let fs = 34; x.font = M(700, fs); while (fs > 18 && x.measureText(lg).width > 840) { fs -= 1; x.font = M(700, fs); } x.fillText(lg, 120, 668); }
     // two columns
@@ -706,10 +726,11 @@ const Card = (() => {
     const genres = (D.useCases || []).filter(u => u.name !== 'Everything else').map(u => u.name);
     if ((D.models || []).length) col('TOP MODELS', D.models.map(m => m.name), 80); else col('TOP GENRES', genres, 80);
     const sk = (D.skills || []).length ? D.skills.map(s => '/' + s.name) : (D.slash || []).length ? D.slash.map(s => '/' + s.name) : (D.tools || []).map(t => t.name);
-    if (sk.length) col((D.skills || []).length || (D.slash || []).length ? 'TOP SKILLS' : 'TOP TOOLS', sk, 560);
+    if (MULTI) col('MY AI STACK', STACK.map(s => s.name), 560);
+    else if (sk.length) col((D.skills || []).length || (D.slash || []).length ? 'TOP SKILLS' : 'TOP TOOLS', sk, 560);
     else if (CH) col('IN THE CLAUDE APP', [plural(CH.conversations, 'chat'), plural(CH.artifacts, 'artifact'), plural(CH.projects, 'project')], 560);
     // stats grid
-    const stats = [[fmt(timeN), timeU + ' with Claude'], [fmt(T.prompts), 'prompts sent'], [fmt(T.activeDays), 'days active'],
+    const stats = [[fmt(timeN), timeU + ' with ' + AI], [fmt(T.prompts), 'prompts sent'], [fmt(T.activeDays), 'days active'],
       D.value?.topPct != null ? [`Top ${D.value.topPct}%`, 'of Claude Code users'] : T.tokens ? [short(T.tokens), 'tokens'] : [fmt(T.chats || T.sessions), CH ? 'chats' : 'sessions']];
     stats.forEach(([v, l], i) => { const sx = 80 + (i % 2) * 480, sy = 1140 + Math.floor(i / 2) * 230;
       x.fillStyle = th.fg; x.globalAlpha = .12; roundRect(x, sx - 10, sy - 10, 450, 200, 30); x.fill(); x.globalAlpha = 1;
@@ -717,11 +738,10 @@ const Card = (() => {
     // top genre line
     const g = (D.useCases || []).find(u => u.name !== 'Everything else');
     x.fillStyle = th.fg; x.font = M(700, 26); x.fillText('TOP GENRE', 80, 1655); x.font = F(800, 52); x.fillText(ell(g ? g.name : 'Building', 920), 80, 1718);
-    // footer: presented by AIS
+    // footer
     x.globalAlpha = .25; x.fillRect(80, 1770, 920, 3); x.globalAlpha = 1;
-    x.font = M(700, 24); x.fillText('PRESENTED BY', 80, 1846);
-    const logo = th.logo === 'dark' ? imgs.dark : imgs.light; if (logo) { const h = 62, w = logo.width * h / logo.height; x.drawImage(logo, 300, 1802, w, h); }
-    x.textAlign = 'right'; x.font = M(700, 24); x.fillText('/claude-wrapped', 1000, 1846); x.textAlign = 'left';
+    x.font = M(700, 24); x.fillText(MULTI ? `${STACK.length} AI TOOLS, ONE YEAR` : 'MY YEAR WITH AI', 80, 1846);
+    x.textAlign = 'right'; x.font = M(700, 24); x.fillText('/ai-wrapped', 1000, 1846); x.textAlign = 'left';
     return c;
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -731,9 +751,9 @@ const Card = (() => {
       const sw = el.querySelector('#swatches');
       sw.innerHTML = THEMES.map((t, i) => `<button style="background:${t.bg}" class="${i === theme ? 'on' : ''}" data-i="${i}" aria-label="${t.name} theme"></button>`).join('');
       sw.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); theme = +b.dataset.i; sw.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(el); Music.tap(); });
-      el.querySelector('#saveBtn').onclick = e => { e.stopPropagation(); if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `claude-wrapped-${YEAR}.png`; a.click(); };
-      el.querySelector('#shareBtn').onclick = async e => { e.stopPropagation(); if (!blob) return; const file = new File([blob], `claude-wrapped-${YEAR}.png`, { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `My ${YEAR} Claude Wrapped`, text: `My ${YEAR} Claude Wrapped. Make yours with /claude-wrapped` }); } catch {} }
+      el.querySelector('#saveBtn').onclick = e => { e.stopPropagation(); if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ai-wrapped-${YEAR}.png`; a.click(); };
+      el.querySelector('#shareBtn').onclick = async e => { e.stopPropagation(); if (!blob) return; const file = new File([blob], `ai-wrapped-${YEAR}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `My ${YEAR} AI Wrapped`, text: `My ${YEAR} AI Wrapped. Make yours with /ai-wrapped` }); } catch {} }
         else { el.querySelector('#saveBtn').click(); } };
       el.querySelector('#replayBtn').onclick = e => { e.stopPropagation(); Player.go(1); };
       render(el);

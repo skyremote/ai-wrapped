@@ -1,16 +1,26 @@
 #!/usr/bin/env node
-// Claude Wrapped: reads your local Claude Code history and builds a
-// Wrapped-style story page. Everything stays on this computer.
+// AI Wrapped: reads the history your AI tools keep on this computer (Claude Code, Codex, Cursor),
+// plus any exports you point it at (ChatGPT, claude.ai) and an import folder for everything else,
+// and builds a Wrapped-style story page. Everything stays on this computer.
 //
-//   node wrapped.mjs [--year 2026] [--name Alex] [--chat <claude.ai export .zip or folder>] [--out <dir>] [--no-open]
+//   node wrapped.mjs [--year 2026] [--name Alex] [--out <dir>] [--no-open]
+//                    [--chat <claude.ai export>] [--chatgpt <ChatGPT export>]
+//                    [--claude-dir <dir>] [--codex-dir <dir>] [--cursor-dir <dir>]   (repeatable: other computers' copies)
+//                    [--import <folder of .jsonl>] [--merge <file from --export>] [--export <file>]
+//                    [--skip codex,cursor] [--keep-automated]
 //
+// Built on Claude Wrapped by Nate Herk (MIT).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { execSync, spawn } from 'node:child_process';
 import { scanChatExport } from './chat-export.mjs';
+import { AUTO_MIN_SESSIONS, applyTally, toolName } from './common.mjs';
+import { makeCtx, scanCodex, scanCursor, scanChatGPT, scanImport } from './tools.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL = path.resolve(HERE, '..');
@@ -18,19 +28,23 @@ const SKILL = path.resolve(HERE, '..');
 // ---------- args ----------
 const argv = process.argv.slice(2);
 const arg = (name, def) => { const i = argv.indexOf('--' + name); return i === -1 ? def : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
+const args = name => argv.flatMap((a, i) => (a === '--' + name && argv[i + 1] && !argv[i + 1].startsWith('--') ? [argv[i + 1]] : []));
 const YEAR = Number(arg('year', new Date().getFullYear()));
 const OPEN = !argv.includes('--no-open');
+const KEEP_AUTO = argv.includes('--keep-automated');
 const CHAT = (v => (v && v !== true ? String(v) : null))(arg('chat', null));
-const OUT_DIR = path.resolve(String(arg('out', path.join(os.homedir(), 'claude-wrapped'))));
-const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+const SKIP = new Set(String(arg('skip', '') === true ? '' : arg('skip', '')).split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+const OUT_DIR = path.resolve(String(arg('out', path.join(os.homedir(), 'ai-wrapped'))));
+const EXPORT = (v => (v && v !== true ? path.resolve(String(v)) : null))(arg('export', null));
+const home = os.homedir();
+const dirs = (first, more) => [...new Set([first, ...more].filter(Boolean).map(d => path.resolve(String(d).replace(/^~(?=$|[\\/])/, home))))].filter(d => fs.existsSync(d));
+const CLAUDE_DIRS = SKIP.has('claude') ? [] : dirs(process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), args('claude-dir'));
+const CODEX_DIRS = SKIP.has('codex') ? [] : dirs(process.env.CODEX_HOME || path.join(home, '.codex'), args('codex-dir'));
+const CURSOR_DIRS = SKIP.has('cursor') ? [] : dirs(path.join(home, '.cursor'), args('cursor-dir'));
+const CHATGPT = args('chatgpt'), IMPORTS = args('import'), MERGES = args('merge');
 const log = (...a) => process.stderr.write(a.join(' ') + '\n');
 
-// ---------- find transcripts ----------
-const projectsDir = path.join(CLAUDE_DIR, 'projects');
-if (!fs.existsSync(projectsDir) && !CHAT) {
-  log(`No Claude Code history found at ${projectsDir}. Run some Claude Code sessions first, or pass --chat <your claude.ai export zip>.`);
-  process.exit(2);
-}
+// ---------- find Claude Code transcripts ----------
 function walk(dir, out) {
   let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
   for (const e of ents) {
@@ -43,22 +57,27 @@ function walk(dir, out) {
   return out;
 }
 const groups = [];
-for (const d of (fs.existsSync(projectsDir) ? fs.readdirSync(projectsDir, { withFileTypes: true }) : [])) {
-  if (!d.isDirectory()) continue;
-  const files = walk(path.join(projectsDir, d.name), []);
-  if (files.length) groups.push({ files, size: files.reduce((a, f) => a + f.size, 0) });
+const seenRel = new Set(); // the same transcript reached through two folders counts once
+for (const cd of CLAUDE_DIRS) {
+  const projectsDir = path.join(cd, 'projects');
+  for (const d of (fs.existsSync(projectsDir) ? fs.readdirSync(projectsDir, { withFileTypes: true }) : [])) {
+    if (!d.isDirectory()) continue;
+    const files = walk(path.join(projectsDir, d.name), []).filter(f => { const k = path.basename(f.p) + ':' + f.size; if (seenRel.has(k)) return false; seenRel.add(k); return true; });
+    if (files.length) groups.push({ files, size: files.reduce((a, f) => a + f.size, 0) });
+  }
 }
 const totalFiles = groups.reduce((a, g) => a + g.files.length, 0);
 const totalBytes = groups.reduce((a, g) => a + g.size, 0);
-if (totalFiles) log(`Claude Wrapped ${YEAR}: reading ${totalFiles} session files (${(totalBytes / 1e9).toFixed(2)} GB) from ${projectsDir}`);
+log(`AI Wrapped ${YEAR}`);
+if (totalFiles) log(`  Claude Code: reading ${totalFiles} session files (${(totalBytes / 1e9).toFixed(2)} GB) from ${CLAUDE_DIRS.map(d => path.join(d, 'projects')).join(', ')}`);
 const noHistory = () => {
-  log(`\nNo Claude Code sessions from ${YEAR} were found on this computer, so there's nothing to wrap yet.`);
-  log(`Use Claude Code for a few days and run this again. Older years: add --year ${YEAR - 1}. Claude app user? Export your data from claude.ai (Settings > Privacy > Export data) and add --chat <the zip>.`);
+  log(`\nNo AI sessions from ${YEAR} were found on this computer, so there's nothing to wrap yet.`);
+  log(`Use Claude Code, Codex or Cursor for a few days and run this again. Older years: add --year ${YEAR - 1}.`);
+  log(`Chat app user? Export your data (claude.ai: Settings > Privacy > Export data, chatgpt.com: Settings > Data controls > Export data) and add --chat <zip> or --chatgpt <zip>.`);
   process.exit(2);
 };
-if (!totalFiles && !CHAT) noHistory();
 
-// ---------- scan in parallel (one project folder never splits across workers) ----------
+// ---------- scan Claude Code in parallel (one project folder never splits across workers) ----------
 const nWorkers = Math.max(1, Math.min(8, (os.cpus()?.length || 2) - 1, groups.length));
 const buckets = Array.from({ length: nWorkers }, () => ({ files: [], size: 0 }));
 groups.sort((a, b) => b.size - a.size);
@@ -66,19 +85,22 @@ for (const g of groups) { const b = buckets.reduce((m, x) => (x.size < m.size ? 
 
 const t0 = Date.now();
 let doneFiles = 0, lastPct = 0;
-const wall = new Uint8Array(367 * 1440);
+const N_MIN = 367 * 1440;
+const maps = {}; // tool -> wall-clock minutes with that tool active
+const mapFor = t => (maps[t] ||= new Uint8Array(N_MIN));
+const orInto = (dst, src) => { for (let i = 0; i < dst.length; i++) dst[i] |= src[i]; };
 const parts = await Promise.all(buckets.filter(b => b.files.length).map(b => new Promise((resolve, reject) => {
   const w = new Worker(path.join(HERE, 'scan-worker.mjs'), { workerData: { files: b.files, year: YEAR } });
   w.on('message', m => {
     if (m.progress) {
       doneFiles++;
       const pct = Math.floor((doneFiles / totalFiles) * 10) * 10;
-      if (pct > lastPct) { lastPct = pct; log(`  ${pct}%`); }
-    } else if (m.done) { for (let i = 0; i < wall.length; i++) wall[i] |= m.minuteMap[i]; resolve(m.done); }
+      if (pct > lastPct) { lastPct = pct; log(`    ${pct}%`); }
+    } else if (m.done) { orInto(mapFor('claude'), m.minuteMap); resolve(m.done); }
   });
   w.on('error', reject);
 })));
-if (totalFiles) log(`  scanned in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+if (totalFiles) log(`    scanned in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
 // ---------- merge ----------
 function mergeAgg(acc, p) {
@@ -101,42 +123,22 @@ function mergeAgg(acc, p) {
 const A = parts.reduce(mergeAgg, {});
 A.hours ||= new Array(24).fill(0); A.weekdays ||= new Array(7).fill(0);
 A.prompts ||= 0; A.sessions ||= []; A.days ||= {}; A.models ||= {};
-
-// ---------- older activity Claude Code keeps outside transcripts ----------
-// history.jsonl (typed prompts) and stats-cache.json (/stats daily totals) often reach further back.
 const pad = n => (n < 10 ? '0' + n : '' + n);
 const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const transcriptDays = new Set(Object.keys(A.days).filter(k => A.days[k].prompts || A.days[k].msgs));
-let extraDays = 0, extraPrompts = 0;
-try {
-  const lines = fs.readFileSync(path.join(CLAUDE_DIR, 'history.jsonl'), 'utf8').split('\n');
-  for (const l of lines) {
-    if (!l) continue;
-    let o; try { o = JSON.parse(l); } catch { continue; }
-    const d = new Date(o.timestamp);
-    if (d.getFullYear() !== YEAR) continue;
-    const k = dayKey(d);
-    if (transcriptDays.has(k)) continue;
-    const t = String(o.display || '').trim();
-    if (!t) continue;
-    const dd = (A.days[k] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0, history: true });
-    dd.prompts++; A.prompts++; extraPrompts++;
-    A.hours[d.getHours()]++; A.weekdays[d.getDay()]++;
-    if (!A.firstPrompt || d.getTime() < A.firstPrompt.ts) A.firstPrompt = { ts: d.getTime(), text: t.replace(/\s+/g, ' ').slice(0, 160), project: o.project ? path.basename(o.project) : null };
-  }
-} catch {}
-try {
-  const sc = JSON.parse(fs.readFileSync(path.join(CLAUDE_DIR, 'stats-cache.json'), 'utf8'));
-  for (const a of sc.dailyActivity || []) {
-    if (!a.date?.startsWith(String(YEAR)) || transcriptDays.has(a.date)) continue;
-    const dd = (A.days[a.date] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0, history: true });
-    if (!dd.sessions && a.sessionCount) { dd.sessions = a.sessionCount; A.extraSessions = (A.extraSessions || 0) + a.sessionCount; }
-    if (!dd.msgs && a.messageCount) dd.msgs = Math.round(a.messageCount / 2);
-  }
-} catch {}
-for (const k of Object.keys(A.days)) if (!transcriptDays.has(k)) extraDays++;
-// Claude Code coverage, before chats fill in the rest of the year.
-const codeDayKeys = Object.keys(A.days).filter(k => A.days[k].prompts || A.days[k].msgs).sort();
+// Days that have a Claude Code transcript. history.jsonl only fills the days that do not.
+const claudeDays = new Set(Object.keys(A.days).filter(k => A.days[k].msgs));
+
+// ---------- the other tools ----------
+const ctx = makeCtx(YEAR);
+const extra = ctx.extra; // tool -> { tokens, models, files }
+const timed = async (label, fn) => { const t = Date.now(); try { const r = await fn(); log(`  ${label}${r ? ': ' + r : ''} (${((Date.now() - t) / 1000).toFixed(1)}s)`); } catch (e) { log(`  ${label}: could not be read (${e.message})`); } };
+for (const d of CODEX_DIRS) await timed(`Codex, ${d}`, async () => `${await scanCodex(ctx, d)} session files`);
+for (const d of CURSOR_DIRS) await timed(`Cursor, ${d}`, async () => `${await scanCursor(ctx, d)} transcripts`);
+for (const f of CHATGPT) await timed(`ChatGPT export, ${f}`, async () => { const r = scanChatGPT(ctx, f); if (!r.read) throw new Error(`${r.seen} chats in the file, none from ${YEAR} could be read`); return `${r.read} chats from ${YEAR}`; });
+for (const d of IMPORTS) await timed(`Import, ${d}`, async () => { const r = await scanImport(ctx, d); return `${r.rows.toLocaleString()} rows in ${r.files} files`; });
+for (const n of ctx.notes) log('  note: ' + n);
+mergeAgg(A, ctx.A);
+for (const [t, m] of Object.entries(ctx.maps)) orInto(mapFor(t), m);
 
 // ---------- claude.ai chat export (optional) ----------
 let chat = null;
@@ -156,16 +158,110 @@ if (CHAT) {
       }
       throw new Error('nothing to add from it');
     }
+    for (const s of r.agg.sessions || []) s.tool = 'claudeapp';
     mergeAgg(A, r.agg);
-    for (let i = 0; i < wall.length; i++) wall[i] |= r.minuteMap[i];
+    orInto(mapFor('claudeapp'), r.minuteMap);
     chat = r.chat;
-    log(`  chat export: ${chat.conversations.toLocaleString()} chats from ${YEAR} read in ${((Date.now() - t1) / 1000).toFixed(1)}s`);
+    log(`  claude.ai export: ${chat.conversations.toLocaleString()} chats from ${YEAR} read in ${((Date.now() - t1) / 1000).toFixed(1)}s`);
   } catch (e) {
-    log(`\nCouldn't read the chat export: ${e.message}`);
-    if (!totalFiles) process.exit(2);
-    log('Continuing with your Claude Code history only.');
+    log(`\nCouldn't read the claude.ai export: ${e.message}`);
+    log('Continuing with the rest of your history.');
   }
 }
+
+// ---------- typed prompts Claude Code keeps outside transcripts (history.jsonl) ----------
+// Kept as timestamps so they can travel in an --export file without the prompt text.
+const history = []; // { ts, text?, project? }
+{
+  const seen = new Set();
+  for (const cd of CLAUDE_DIRS) {
+    try {
+      for (const l of fs.readFileSync(path.join(cd, 'history.jsonl'), 'utf8').split('\n')) {
+        if (!l) continue;
+        let o; try { o = JSON.parse(l); } catch { continue; }
+        const t = String(o.display || '').trim();
+        if (!t || new Date(o.timestamp).getFullYear() !== YEAR) continue;
+        const k = o.timestamp + ':' + t.length; if (seen.has(k)) continue; seen.add(k);
+        history.push({ ts: Number(o.timestamp), text: t.replace(/\s+/g, ' ').slice(0, 160), project: o.project ? path.basename(o.project) : null });
+      }
+    } catch {}
+  }
+}
+const statsDaily = [];
+for (const cd of CLAUDE_DIRS) { try { statsDaily.push(...(JSON.parse(fs.readFileSync(path.join(cd, 'stats-cache.json'), 'utf8')).dailyActivity || [])); } catch {} }
+
+// ---------- other computers (--merge files written by --export) ----------
+const b64map = m => zlib.gzipSync(Buffer.from(m.buffer, m.byteOffset, m.byteLength)).toString('base64');
+for (const f of MERGES) {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.resolve(f), 'utf8'));
+    if (m.kind !== 'ai-wrapped-export' || m.year !== YEAR) throw new Error(m.kind !== 'ai-wrapped-export' ? 'not an AI Wrapped export file' : `it is for ${m.year}, not ${YEAR}`);
+    mergeAgg(A, m.A);
+    for (const [t, b] of Object.entries(m.maps || {})) orInto(mapFor(t), new Uint8Array(zlib.gunzipSync(Buffer.from(b, 'base64'))));
+    for (const [t, e] of Object.entries(m.extra || {})) { const x = (extra[t] ||= { tokens: 0, models: {}, files: 0 }); x.tokens += e.tokens || 0; x.files += e.files || 0; for (const [k, n] of Object.entries(e.models || {})) x.models[k] = (x.models[k] || 0) + n; }
+    for (const k of m.claudeDays || []) claudeDays.add(k);
+    for (const h of m.history || []) history.push({ ts: h, remote: true });
+    log(`  merged ${path.basename(f)}: ${(m.A.sessions || []).length.toLocaleString()} sessions from another computer`);
+  } catch (e) { log(`  --merge ${f}: skipped (${e.message})`); }
+}
+
+// ---------- one session, one count ----------
+{
+  const seen = new Set();
+  A.sessions = A.sessions.filter(s => { s.tool ||= s.entry === 'claude.ai' ? 'claudeapp' : 'claude'; if (!s.id) return true; const k = s.tool + ':' + s.id; if (seen.has(k)) return false; seen.add(k); return true; });
+  // Opening prompts are compared as hashes, so an --export file never carries prompt text.
+  for (const s of A.sessions) if (s.firstKey && !/^h:/.test(s.firstKey)) s.firstKey = 'h:' + crypto.createHash('sha1').update(s.firstKey).digest('hex').slice(0, 16);
+  for (const s of A.sessions) if (s.tool === 'claude' && s.tally) for (const k of Object.keys(s.tally.days)) claudeDays.add(k);
+}
+
+// ---------- --export: this computer's history as one file, for --merge on another computer ----------
+if (EXPORT) {
+  const strip = s => ({ ...s, cwd: null, project: 'Another computer', tally: s.tally ? { ...s.tally, first: null } : undefined });
+  const out = { kind: 'ai-wrapped-export', version: 1, year: YEAR, host: os.hostname(), generatedAt: new Date().toISOString(),
+    A: { ...A, sessions: A.sessions.map(strip), firstPrompt: null }, maps: Object.fromEntries(Object.entries(maps).map(([t, m]) => [t, b64map(m)])),
+    extra, claudeDays: [...claudeDays], history: history.filter(h => !h.remote).map(h => h.ts) };
+  fs.mkdirSync(path.dirname(EXPORT), { recursive: true });
+  fs.writeFileSync(EXPORT, JSON.stringify(out));
+  log(`\nExported ${A.sessions.length.toLocaleString()} sessions to ${EXPORT}`);
+  log('It holds counts and times only: no prompt text, no project names. On your main computer, add --merge <this file>.');
+  console.log(EXPORT);
+  process.exit(0);
+}
+
+// ---------- scheduled and scripted runs ----------
+// The same opening prompt in many sessions is a cron job or a script, not the person. Those
+// sessions keep their hours (the AI did work) but their prompts and skills are left out.
+const keyCount = {};
+for (const s of A.sessions) if (s.firstKey) keyCount[s.firstKey] = (keyCount[s.firstKey] || 0) + 1;
+const automation = { sessions: 0, prompts: 0 };
+for (const s of A.sessions) {
+  s.auto = !KEEP_AUTO && !!s.firstKey && keyCount[s.firstKey] >= AUTO_MIN_SESSIONS;
+  if (s.auto) { automation.sessions++; automation.prompts += s.tally?.prompts || s.prompts || 0; s.prompts = 0; }
+  else applyTally(A, s);
+}
+if (automation.sessions) log(`  left out ${automation.sessions.toLocaleString()} scheduled or scripted sessions (${automation.prompts.toLocaleString()} prompts). --keep-automated counts them.`);
+
+// ---------- fill days that have typed prompts but no transcript ----------
+let extraDays = 0, extraPrompts = 0;
+const historyDays = new Set();
+for (const h of history) {
+  const d = new Date(h.ts);
+  const k = dayKey(d);
+  if (claudeDays.has(k)) continue;
+  const dd = (A.days[k] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0, history: true });
+  dd.prompts++; A.prompts++; extraPrompts++; historyDays.add(k);
+  A.hours[d.getHours()]++; A.weekdays[d.getDay()]++;
+  if (h.text && (!A.firstPrompt || h.ts < A.firstPrompt.ts)) A.firstPrompt = { ts: h.ts, text: h.text, project: h.project };
+}
+for (const a of statsDaily) {
+  if (!a.date?.startsWith(String(YEAR)) || claudeDays.has(a.date)) continue;
+  const dd = (A.days[a.date] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0, history: true });
+  if (!dd.sessions && a.sessionCount) { dd.sessions = a.sessionCount; A.extraSessions = (A.extraSessions || 0) + a.sessionCount; }
+  if (!dd.msgs && a.messageCount) dd.msgs = Math.round(a.messageCount / 2);
+}
+for (const k of Object.keys(A.days)) if (A.days[k].history) extraDays++;
+// Claude Code coverage, before chats fill in the rest of the year.
+const codeDayKeys = [...new Set([...claudeDays, ...historyDays])].sort();
 if (!A.prompts) noHistory();
 
 // ---------- models & value ----------
@@ -212,6 +308,9 @@ for (const k of activeDayKeys) {
   prev = d;
 }
 const activeMinutes = A.sessions.reduce((a, s) => a + s.activeMin, 0); // Claude-time, parallel sessions add up
+// Wall-clock time: a minute with two tools running counts once.
+const wall = new Uint8Array(N_MIN);
+for (const m of Object.values(maps)) orInto(wall, m);
 let wallMinutes = 0; const wallByDay = {};
 const Y0 = new Date(YEAR, 0, 1).getTime();
 for (let i = 0; i < wall.length; i++) if (wall[i]) { wallMinutes++; const k = dayKey(new Date(Y0 + i * 60000)); wallByDay[k] = (wallByDay[k] || 0) + 1; }
@@ -313,6 +412,35 @@ const codeLegend = {
   M: ['Marathon', 'Long, deep sessions.'], Q: ['Quick', 'Short, sharp sessions.'],
 };
 
+// ---------- the stack: one row per tool ----------
+const stackMap = {};
+const st = t => (stackMap[t] ||= { key: t, name: toolName(t), sessions: 0, prompts: 0, activeMin: 0, days: new Set(), wallMin: 0, tokens: 0, topModel: null });
+for (const s of A.sessions) {
+  const x = st(s.tool || 'claude');
+  x.activeMin += s.activeMin || 0;
+  if (s.auto || !(s.prompts > 0)) continue;
+  x.sessions++; x.prompts += s.prompts;
+  if (s.tally) for (const k of Object.keys(s.tally.days)) x.days.add(k); else x.days.add(dayKey(new Date(s.start)));
+}
+if (extraPrompts) { const x = st('claude'); x.prompts += extraPrompts; for (const k of historyDays) x.days.add(k); }
+for (const [t, m] of Object.entries(maps)) {
+  let n = 0; const wd = new Set();
+  for (let i = 0; i < m.length; i++) if (m[i]) { n++; wd.add(Math.floor(i / 1440)); }
+  if (n || stackMap[t]) { const x = st(t); x.wallMin = n; x.wallDays = wd.size; }
+}
+if (stackMap.claude) { stackMap.claude.tokens = tokIn + tokOut + tokCR + tokCW; stackMap.claude.topModel = models[0]?.name || null; }
+for (const [t, e] of Object.entries(extra)) {
+  if (!stackMap[t]) continue;
+  stackMap[t].tokens += e.tokens || 0;
+  const tm = Object.entries(e.models || {}).sort((a, b) => b[1] - a[1])[0];
+  if (tm) stackMap[t].topModel = tm[0];
+}
+const stack = Object.values(stackMap).filter(x => x.prompts || x.wallMin)
+  .map(x => ({ key: x.key, name: x.name, hours: Math.round(x.wallMin / 6) / 10, agentHours: Math.round(x.activeMin / 6) / 10, prompts: x.prompts, sessions: x.sessions, days: x.days.size || x.wallDays || 0, tokens: x.tokens, topModel: x.topModel }))
+  .sort((a, b) => b.hours - a.hours || b.prompts - a.prompts);
+const stackHours = stack.reduce((a, x) => a + x.hours, 0) || 1;
+for (const x of stack) x.share = x.hours / stackHours;
+
 // ---------- name ----------
 let name = arg('name', null);
 if (!name || name === true) {
@@ -333,7 +461,8 @@ const codeFirstDay = codeDayKeys[0] || null;
 const coverageGap = codeFirstDay ? Math.round((new Date(codeFirstDay) - new Date(yearStart)) / 864e5) : 0;
 
 const data = {
-  version: 1, year: YEAR, name, generatedAt: new Date().toISOString(),
+  version: 2, year: YEAR, name, generatedAt: new Date().toISOString(),
+  stack, multi: stack.length > 1, automation,
   coverage: { firstDay, lastDay: activeDayKeys.at(-1) || null, codeFirstDay, partial: coverageGap > 20, fromHistoryDays: extraDays, files: totalFiles, chat: !!chat },
   totals: {
     sessions: sessionsMain.length + (A.extraSessions || 0), prompts: A.prompts || 0, replies: A.assistantTurns || 0,
@@ -344,6 +473,7 @@ const data = {
     webSearches: A.webSearches || 0, webFetches: A.webFetches || 0, toolCalls: toolTotal, projects: projects.length,
     versions: Object.keys(A.versions || {}).length, medianSessionMin: medianSession,
     chats: chat?.conversations || 0, codeSessions: sessionsMain.filter(s => s.entry !== 'claude.ai').length,
+    stackHoursSum: Math.round(stack.reduce((a, x) => a + x.hours, 0)),
   },
   chat,
   value: { usd: Math.round(usd), perActiveDay: Math.round(perDay * 100) / 100, topPct, benchmark: 'Anthropic: about $13 per developer per active day, under $30 for 90% of users' },
@@ -373,20 +503,22 @@ const data = {
 
 // ---------- render ----------
 fs.mkdirSync(OUT_DIR, { recursive: true });
-const jsonPath = path.join(OUT_DIR, `claude-wrapped-${YEAR}.json`);
+const jsonPath = path.join(OUT_DIR, `ai-wrapped-${YEAR}.json`);
 fs.writeFileSync(jsonPath, JSON.stringify(data, null, 2));
 const tpl = fs.readFileSync(path.join(SKILL, 'assets', 'template.html'), 'utf8');
-const b64 = f => fs.readFileSync(path.join(SKILL, 'assets', f)).toString('base64');
-const html = tpl
-  .replace('/*__WRAPPED_DATA__*/null', JSON.stringify(data).replace(/</g, '\\u003c'))
-  .replaceAll('__AIS_LOGO_DARK__', 'data:image/png;base64,' + b64('ais-logo-on-dark.png'))
-  .replaceAll('__AIS_LOGO_LIGHT__', 'data:image/png;base64,' + b64('ais-logo-on-light.png'));
-const htmlPath = path.join(OUT_DIR, `claude-wrapped-${YEAR}.html`);
+const html = tpl.replace('/*__WRAPPED_DATA__*/null', JSON.stringify(data).replace(/</g, '\\u003c'));
+const htmlPath = path.join(OUT_DIR, `ai-wrapped-${YEAR}.html`);
 fs.writeFileSync(htmlPath, html);
 
 const t = data.totals;
 log('');
 log(`Done. ${t.prompts.toLocaleString()} prompts, ${t.activeHours.toLocaleString()} hours, ${t.activeDays} active days, top model ${models[0]?.name || 'n/a'}, personality ${persona.name}.`);
+if (stack.length > 1) {
+  log('');
+  log('  tool                 hours   prompts   days');
+  for (const x of stack) log(`  ${x.name.padEnd(18)} ${String(x.hours.toLocaleString()).padStart(7)} ${String(x.prompts.toLocaleString()).padStart(9)} ${String(x.days).padStart(6)}`);
+  log(`  Hours overlap when two tools run at once, so the total above (${t.activeHours.toLocaleString()}) is lower than the sum of the rows.`);
+}
 if (chat) log(`Claude app: ${chat.conversations.toLocaleString()} chats, ${chat.messages.toLocaleString()} messages, ${chat.artifacts} artifacts.`);
 if (data.coverage.partial) log(`Note: your Claude Code history starts ${codeFirstDay}. Claude Code deletes transcripts after 30 days unless cleanupPeriodDays is raised.`);
 console.log(htmlPath);

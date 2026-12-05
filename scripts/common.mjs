@@ -80,3 +80,60 @@ export function scoreReply(A, text) {
   if (/absolutely right/i.test(text)) A.absolutelyRight++;
   if (/great question/i.test(text)) A.greatQuestion++;
 }
+
+// ====================== AI Wrapped additions (multi-tool) ======================
+
+// Tools this skill can read. `name` is how each one is shown on the slides.
+export const TOOLS = {
+  claude: 'Claude Code', claudeapp: 'Claude app', codex: 'Codex (ChatGPT)', chatgpt: 'ChatGPT',
+  cursor: 'Cursor', grokbot: 'Grok Bot', gemini: 'Gemini', other: 'Other AI tools',
+};
+export const toolName = k => TOOLS[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Other AI tools');
+
+// Text a tool stores as a "user" message that the person did not type.
+const NOISE = ['<', 'Caveat:', '[Request interrupted', 'This session is being continued', 'Base directory for this skill:',
+  '[Image:', 'Another Claude session sent a message', 'Stop hook feedback:'];
+export const isSystemNoise = t => NOISE.some(p => t.startsWith(p));
+
+// Key used to spot scheduled and scripted runs: the same opening prompt, sent in many sessions.
+// Numbers are blanked so "run 12 of 40" and "run 13 of 40" match. Short openers ("hey") never count.
+export function autoKey(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/\d+/g, '#').slice(0, 160);
+  return t.length >= 25 ? t : null;
+}
+export const AUTO_MIN_SESSIONS = 5; // an opening prompt seen in this many sessions is treated as automated
+
+// Per-session tally of everything that comes from the person's prompts. It is merged into the
+// aggregate only after scheduled runs are identified, so cron jobs do not pass as the person.
+export function newTally() {
+  return {
+    prompts: 0, promptWords: 0, slashPrompts: 0,
+    please: 0, thanks: 0, sorry: 0, swears: 0, pushback: 0, allCaps: 0, questions: 0, wow: 0,
+    hours: {}, weekdays: {}, days: {}, skills: {}, slash: {}, entrypoints: {},
+    first: null, longestWords: 0, longestTs: 0,
+  };
+}
+const TALLY_NUMS = ['prompts', 'promptWords', 'slashPrompts', 'please', 'thanks', 'sorry', 'swears', 'pushback', 'allCaps', 'questions', 'wow'];
+export function applyTally(A, s) {
+  const P = s.tally; if (!P) return;
+  for (const k of TALLY_NUMS) A[k] = (A[k] || 0) + (P[k] || 0);
+  for (const [h, n] of Object.entries(P.hours)) A.hours[h] += n;
+  for (const [d, n] of Object.entries(P.weekdays)) A.weekdays[d] += n;
+  for (const [k, n] of Object.entries(P.days)) (A.days[k] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0 }).prompts += n;
+  for (const f of ['skills', 'slash', 'entrypoints']) for (const [k, n] of Object.entries(P[f])) inc(A[f] ||= {}, k, n);
+  if (P.first && (!A.firstPrompt || P.first.ts < A.firstPrompt.ts)) A.firstPrompt = P.first;
+  if (P.longestWords && (!A.longestPrompt || P.longestWords > A.longestPrompt.words)) A.longestPrompt = { ts: P.longestTs, words: P.longestWords };
+}
+
+// Counts one typed prompt into a session. Shared by every reader.
+export function tallyPrompt(S, ts, prompt, project) {
+  const P = S.tally, d = new Date(ts), dk = dayKey(d);
+  P.prompts++; S.prompts++;
+  inc(P.days, dk); inc(P.hours, d.getHours()); inc(P.weekdays, d.getDay());
+  const words = scorePrompt(P, prompt);
+  if (S.textPrompts < 3) { S.text += ' ' + prompt.slice(0, 1500); S.textPrompts++; }
+  if (S.firstKey === undefined) S.firstKey = autoKey(prompt);
+  if (!P.first || ts < P.first.ts) P.first = { ts, text: prompt.replace(/\s+/g, ' ').slice(0, 160), project: project || null };
+  if (words > P.longestWords) { P.longestWords = words; P.longestTs = ts; }
+  return words;
+}

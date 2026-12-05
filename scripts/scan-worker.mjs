@@ -1,9 +1,9 @@
-// Claude Wrapped: scans a batch of Claude Code session transcripts (.jsonl)
+// AI Wrapped: scans a batch of Claude Code session transcripts (.jsonl)
 // and returns mergeable aggregates. Runs in a worker thread. Read-only.
 import { parentPort, workerData } from 'node:worker_threads';
 import fs from 'node:fs';
 import path from 'node:path';
-import { GAP_CAP_MS, categorize, dayKey, inc, wordCount, newAgg, scorePrompt, scoreReply } from './common.mjs';
+import { GAP_CAP_MS, categorize, dayKey, inc, newAgg, scoreReply, newTally, tallyPrompt } from './common.mjs';
 
 const { files, year } = workerData;
 
@@ -72,7 +72,7 @@ function processFile(file) {
 
   const S = {
     id: sessionId, project, cwd: null, start: 0, end: 0, activeMs: 0, prompts: 0, msgs: 0, tokens: 0,
-    entry: null, text: '', textPrompts: 0, last: 0, days: new Set(), firstDay: null,
+    entry: null, text: '', textPrompts: 0, last: 0, days: new Set(), firstDay: null, tally: newTally(), firstKey: undefined,
   };
 
   const touch = (ts, kind) => {
@@ -124,6 +124,7 @@ function processFile(file) {
     project: projectName(S.cwd) || S.project, cwd: S.cwd, start: S.start, end: S.end,
     activeMin: Math.round(S.activeMs / 60000), prompts: S.prompts, msgs: S.msgs, tokens: S.tokens,
     entry: S.entry, cat, weekday: sd.getDay(),
+    tool: 'claude', id: S.id, firstKey: S.firstKey || null, tally: S.tally,
   });
 }
 
@@ -189,7 +190,7 @@ function handleLine(line, S, isSub, touch) {
           inc(A.mcp, server);
           inc(A.tools, 'MCP');
         } else inc(A.tools, name);
-        if (name === 'Skill' && inp.skill) inc(A.skills, String(inp.skill).replace(/^\//, ''));
+        if (name === 'Skill' && inp.skill) inc(isSub ? A.skills : S.tally.skills, String(inp.skill).replace(/^\//, ''));
         if ((name === 'Task' || name === 'Agent')) { A.subagentsSpawned++; inc(A.agentTypes, inp.subagent_type || 'general-purpose'); }
         if (name === 'WebFetch') A.webFetches++;
         if (name === 'WebSearch') A.webSearches++;
@@ -230,24 +231,17 @@ function handleLine(line, S, isSub, touch) {
   const cmd = t.match(/<command-name>\s*(\/?[^<\s]+)\s*<\/command-name>/);
   if (cmd) {
     const name = cmd[1].startsWith('/') ? cmd[1] : '/' + cmd[1];
-    A.slashPrompts++;
-    if (!BUILTIN_SLASH.has(name)) inc(A.slash, name.slice(1));
+    S.tally.slashPrompts++;
+    if (!BUILTIN_SLASH.has(name)) inc(S.tally.slash, name.slice(1));
     const args = t.match(/<command-args>([\s\S]*?)<\/command-args>/);
     prompt = args ? args[1].trim() : '';
     if (!prompt) prompt = name;
   } else if (t.startsWith('<')) return; // other system wrappers
 
-  A.prompts++; S.prompts++;
-  day(dk).prompts++;
-  A.hours[d.getHours()]++;
-  A.weekdays[d.getDay()]++;
-  if (o.entrypoint) inc(A.entrypoints, o.entrypoint);
-  const words = scorePrompt(A, prompt);
-  
-  if (S.textPrompts < 3) { S.text += ' ' + prompt.slice(0, 1500); S.textPrompts++; }
-  const snippet = prompt.replace(/\s+/g, ' ').slice(0, 160);
-  if (!A.firstPrompt || ts < A.firstPrompt.ts) A.firstPrompt = { ts, text: snippet, project: projectName(S.cwd) };
-  if (!A.longestPrompt || words > A.longestPrompt.words) A.longestPrompt = { ts, words };
+  // Prompt stats go to the session's own tally. The main thread merges it once it knows
+  // which sessions are scheduled runs.
+  if (o.entrypoint) inc(S.tally.entrypoints, o.entrypoint);
+  tallyPrompt(S, ts, prompt, projectName(S.cwd));
 }
 
 for (const f of files) {

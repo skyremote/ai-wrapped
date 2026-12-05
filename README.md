@@ -1,52 +1,41 @@
-# Claude Wrapped
+# AI Wrapped
 
-Your year with Claude, told like Spotify Wrapped. Type `/claude-wrapped` in Claude Code, and it turns the history already on your computer into a story: your hours, top model, most-played skills, your biggest day, the receipts, and your Claude personality, with its own music and a share card at the end.
+Your year with AI, told like Spotify Wrapped. Not one tool: all of them. Claude Code, Codex (the ChatGPT coding agent), ChatGPT, Cursor, and anything else you can export, counted together on one clock.
 
-Presented by AIS. An unofficial fan project, not affiliated with Anthropic or Spotify.
+Type `/ai-wrapped` in Claude Code and it reads the history your AI tools already keep on your computer, then builds a story you tap through: your hours, your AI stack, your top model, your most-played skills, your biggest day, the receipts, and your personality, with its own music and a share card at the end.
 
-![Claude Wrapped slides: cover, hours, top model, receipts, personality, and the share card](docs/hero.jpg)
+Built on [Claude Wrapped](https://github.com/nateherkai/claude-wrapped) by Nate Herk. That project covers Claude. This fork adds the other tools. An unofficial fan project, not affiliated with Anthropic, OpenAI, Cursor, xAI or Spotify.
 
-## What you'll get
+![AI Wrapped slides: cover, your AI stack, hours, personality and the share card](docs/hero.jpg)
 
-Up to 23 full-screen slides you tap through like a story, with a soundtrack that builds as the reveals get bigger. These screenshots use sample data from a made-up user, so yours will show your own numbers.
+## What it reads
 
-| | | | |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/cover.jpg" width="180" alt="Cover slide"> | <img src="docs/first-prompt.jpg" width="180" alt="Your first prompt of the year"> | <img src="docs/days.jpg" width="180" alt="Days active as twelve calendars"> | <img src="docs/hours.jpg" width="180" alt="Hours with Claude"> |
-| Cover | First prompt | Days active | Hours (after a quiz) |
-| <img src="docs/top-model.jpg" width="180" alt="Top model reveal"> | <img src="docs/skills.jpg" width="180" alt="Most-played skills"> | <img src="docs/receipts.jpg" width="180" alt="The receipts"> | <img src="docs/personality.jpg" width="180" alt="Claude personality"> |
-| Top model | Top skills | The receipts | Your personality |
+| Tool | Where the history comes from | You need to do |
+|---|---|---|
+| Claude Code | `~/.claude/projects` on this computer | Nothing |
+| Codex (ChatGPT's coding agent) | `~/.codex/sessions` and `~/.codex/archived_sessions` | Nothing |
+| Cursor | `~/.cursor/projects/*/agent-transcripts` | Nothing |
+| ChatGPT (the app and chatgpt.com) | Your data export | Export it, then add `--chatgpt <zip>` |
+| Claude app (claude.ai) | Your data export | Export it, then add `--chat <zip>` |
+| Grok Bot, Gemini, anything else | An import folder you fill | See "Import folder" below |
+| Your other computers | A file made with `--export` | See "More than one computer" below |
 
-Along the way it also covers your top projects, Claude's toolbox, your genres, languages, your Claude clock, your biggest day, what your year would have cost at API prices, and roughly where you rank.
-
-At the end you get a 1080x1920 share card in four colors. It leaves out your prompts and project names, so it's safe to post.
-
-| | | | |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/card-1.jpg" width="180" alt="Share card, orange"> | <img src="docs/card-2.jpg" width="180" alt="Share card, purple"> | <img src="docs/card-3.jpg" width="180" alt="Share card, dark"> | <img src="docs/card-4.jpg" width="180" alt="Share card, pink"> |
+Tools without history are skipped. If you only use Claude Code, you get the same story Claude Wrapped gives you.
 
 ## Install
 
-You need [Claude Code](https://claude.com/claude-code) and Node 18 or newer (`node --version`; get it at [nodejs.org](https://nodejs.org)).
+You need [Claude Code](https://claude.com/claude-code) and Node 18 or newer (`node --version`). Node 22.15 or newer also reads Codex's archived sessions.
 
 **Easiest:** open Claude Code and paste this:
 
 ```
-Install the skill from https://github.com/nateherkai/claude-wrapped into my ~/.claude/skills/claude-wrapped folder
+Install the skill from https://github.com/skyremote/ai-wrapped into my ~/.claude/skills/ai-wrapped folder
 ```
 
 **Or do it yourself:**
 
-Mac or Linux:
-
 ```bash
-git clone https://github.com/nateherkai/claude-wrapped ~/.claude/skills/claude-wrapped
-```
-
-Windows (PowerShell):
-
-```powershell
-git clone https://github.com/nateherkai/claude-wrapped "$env:USERPROFILE\.claude\skills\claude-wrapped"
+git clone https://github.com/skyremote/ai-wrapped ~/.claude/skills/ai-wrapped
 ```
 
 ## Run
@@ -54,36 +43,98 @@ git clone https://github.com/nateherkai/claude-wrapped "$env:USERPROFILE\.claude
 Start a new Claude Code chat and type:
 
 ```
-/claude-wrapped
+/ai-wrapped
 ```
 
-Claude scans your history, builds the page, and opens it in your browser. Turn the sound on and tap through. At the end, pick a color and save your card.
-
-You can also run it without Claude:
+Or run it without Claude:
 
 ```bash
-node ~/.claude/skills/claude-wrapped/scripts/wrapped.mjs
+node ~/.claude/skills/ai-wrapped/scripts/wrapped.mjs
 ```
 
-Options: `--year 2025`, `--name Alex`, `--chat <export zip>`, `--out <folder>`, `--no-open`.
+The page is saved to `~/ai-wrapped/ai-wrapped-<year>.html`. It is one file, so you can open it again any time. Turn the sound on and tap through.
 
-The page is saved to `~/claude-wrapped/claude-wrapped-<year>.html`. It's one file, so you can open it again any time.
+Options:
 
-## Use the Claude app too?
+| Option | What it does |
+|---|---|
+| `--year 2025` | Build an earlier year |
+| `--name Alex` | The name on the cover |
+| `--chatgpt <export>` | Add a ChatGPT data export (zip, folder or `conversations.json`) |
+| `--chat <export>` | Add a claude.ai data export |
+| `--import <folder>` | Add rows from any other tool (see below) |
+| `--merge <file>` | Add another computer's `--export` file |
+| `--export <file>` | Write this computer's counts to one file, then stop |
+| `--claude-dir`, `--codex-dir`, `--cursor-dir <dir>` | Read an extra copy of a tool's folder. Repeatable |
+| `--skip codex,cursor` | Leave tools out |
+| `--keep-automated` | Count scheduled and scripted runs as yours |
+| `--out <dir>`, `--no-open` | Where the page goes, and whether it opens |
 
-Your Claude Code history is on your computer, but your Claude app chats live on claude.ai. To add them:
+## How the numbers are counted
 
-1. On claude.ai or Claude Desktop, go to Settings > Privacy and click "Export data". It can't be done from the phone apps.
-2. Anthropic emails you a download link. Download the zip right away, because the link expires after 24 hours.
-3. Run `/claude-wrapped` and tell Claude where the zip is, for example "use my export at ~/Downloads/data-2026-12-01.zip".
+- **Hours are wall-clock hours with an AI working or being prompted.** Gaps over 10 minutes are cut. Two tools running in the same minute count once. The page also shows the summed total ("your agents logged X hours"), which is higher when you run sessions side by side.
+- **Scheduled runs do not count as you.** If the same opening prompt starts five or more sessions, those sessions are treated as a cron job or a script. Their hours stay, because the AI did the work. Their prompts and skills are left out, so a nightly job cannot become your top skill. `--keep-automated` switches this off.
+- **Cursor hours are a floor.** Cursor's transcripts put a time on your turns only, so the agent's own working time between two of your prompts is capped like any other gap.
+- **Value and top-percent are Claude Code only.** They use Anthropic's list prices and Anthropic's published Claude Code benchmark. Tokens from other tools are shown on the stack slide and are not priced.
+- **A session counts once.** A copied session folder, a forked Codex session that replays its parent, and the same chat in two exports are all counted once.
 
-You don't need to unzip it. On Team and Enterprise plans an owner may need to allow exports first. If you only use the Claude app, you still run this from Claude Code.
+## ChatGPT and Claude app chats
 
-The export format isn't published, so if your export reads as zero chats, the script prints what it found. Please open an issue with that output (not your chats).
+Your coding agents keep history on your computer. Your chat apps keep it in the cloud, so you export it first.
+
+- **ChatGPT:** chatgpt.com > Settings > Data controls > Export data. OpenAI emails a download link. Run `/ai-wrapped` and say where the zip is, or add `--chatgpt ~/Downloads/<the zip>`.
+- **Claude app:** claude.ai > Settings > Privacy > Export data. Then add `--chat ~/Downloads/<the zip>`.
+
+You do not need to unzip either file.
+
+## Import folder
+
+Any tool this skill has no reader for can still be counted. Put one or more `.jsonl` files in a folder, one JSON object per line, and add `--import <folder>`.
+
+A chat, message by message:
+
+```json
+{"tool":"grokbot","session":"abc","ts":"2026-03-04T09:15:00Z","role":"user","text":"draft the weekly report"}
+{"tool":"grokbot","session":"abc","ts":"2026-03-04T09:15:40Z","role":"assistant","text":"Here it is...","model":"grok-5"}
+```
+
+A tool that can only give totals per chat:
+
+```json
+{"tool":"grokbot","session":"abc","role":"summary","start":"2026-03-04T09:15:00Z","end":"2026-03-04T10:02:00Z","prompts":14,"messages":29}
+```
+
+A tool that only shows usage events (one row per model request):
+
+```json
+{"tool":"grokbot","session":"abc","role":"event","ts":"2026-03-04T09:15:12Z","tokens":4210,"model":"grok-5"}
+```
+
+`tool` is any short name. `ts` is an ISO time or a Unix time. Optional on any row: `"cwd"` for the project folder, `"meta": true` for activity that is not a typed prompt, `"sub": true` for a helper agent's session. An assistant row may carry `"words": 812` in place of `"text"`.
+
+The easiest way to fill the folder is to ask the tool itself: "Write one JSON line per chat I had in 2026 in this format".
+
+## More than one computer
+
+On each other computer:
+
+```bash
+node ~/.claude/skills/ai-wrapped/scripts/wrapped.mjs --export ~/ai-wrapped-export.json
+```
+
+The file holds counts and times only. It has no prompt text and no project names. Copy it to your main computer and run:
+
+```bash
+node ~/.claude/skills/ai-wrapped/scripts/wrapped.mjs --merge ~/ai-wrapped-export.json
+```
+
+`--merge` is repeatable, so three computers are two files.
 
 ## Privacy
 
-Everything runs on your computer and nothing is uploaded. The page shows your first prompt of the year, your project folder names, and your longest chat's title. The share card leaves all of those out, so it's safe to post.
+Everything runs on your computer and nothing is uploaded. The scripts have no network calls: you can check with `grep -n "fetch\|http" scripts/*.mjs`. The page loads two fonts from Google Fonts and nothing else.
+
+The page shows your first prompt of the year, your project folder names and your longest chat's title. The share card leaves all of those out, so it is safe to post.
 
 ## Want a full year next time?
 
@@ -93,6 +144,6 @@ Claude Code deletes sessions older than 30 days by default. To keep a whole year
 { "cleanupPeriodDays": 400 }
 ```
 
-## License
+## Licence and credit
 
-MIT. The AIS logo in `assets/` is a trademark of AI Automation Society and isn't covered by the license.
+MIT. Claude Wrapped is by Nate Herk, and this fork keeps his licence and his copyright line. The AIS logo from the original is a trademark of AI Automation Society and is not part of this fork. The multi-tool readers, the import folder, the export and merge path and the scheduled-run filter were added by Daniel Wright at [NavAIgate](https://navaigate.dev).
