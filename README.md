@@ -87,6 +87,8 @@ Your coding agents keep history on your computer. Your chat apps keep it in the 
 
 You do not need to unzip either file.
 
+Neither export format is published. The ChatGPT reader was checked against live ChatGPT conversation data and a sample export file. If your export reads as zero chats, the script says what it found. Please open an issue with that output (not your chats).
+
 ## Import folder
 
 Any tool this skill has no reader for can still be counted. Put one or more `.jsonl` files in a folder, one JSON object per line, and add `--import <folder>`.
