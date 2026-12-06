@@ -123,7 +123,7 @@ const textOf = content => (Array.isArray(content) ? content : []).filter(b => b 
 
 export async function scanCodex(ctx, dir, onFile) {
   const files = [
-    ...walk(path.join(dir, 'sessions'), n => /^rollout-.*\.jsonl$/.test(n)),
+    ...walk(path.join(dir, 'sessions'), n => /^rollout-.*\.jsonl(\.zst)?$/.test(n)), // Codex compresses older sessions in place
     ...walk(path.join(dir, 'archived_sessions'), n => /^rollout-.*\.jsonl(\.zst)?$/.test(n)),
   ];
   let skippedZst = 0;
@@ -170,7 +170,7 @@ export async function scanCodex(ctx, dir, onFile) {
     finish(ctx, S);
     if (onFile) onFile();
   }
-  if (skippedZst) ctx.notes.push(`Codex: ${skippedZst} archived session${skippedZst === 1 ? '' : 's'} could not be opened (archived files need Node 22.15 or newer).`);
+  if (skippedZst) ctx.notes.push(`Codex: ${skippedZst} compressed session${skippedZst === 1 ? '' : 's'} could not be opened, so Codex is undercounted. Compressed (.zst) sessions need Node 22.15 or newer.`);
   return files.length;
 }
 
@@ -187,8 +187,32 @@ function cursorTime(text) {
 const cursorQuery = text => { const m = text.match(/<user_query>\s*([\s\S]*?)\s*<\/user_query>/); return (m ? m[1] : text.replace(/<timestamp>[^<]*<\/timestamp>/, '')).trim(); };
 const cursorProject = folder => folder.replace(/^Users-[^-]+-/, '').replace(/^Documents-GitHub-/, '').replace(/^Volumes-/, '') || folder;
 
+// Cursor's own database times every message the agent wrote, which the transcripts do not.
+// When this Node can open it (node:sqlite, Node 22.5 or newer), the agent's working time counts too.
+async function cursorMessageTimes() {
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  const file = [
+    path.join(home, 'Library', 'Application Support', 'Cursor', 'User', 'globalStorage', 'state.vscdb'),
+    path.join(home, '.config', 'Cursor', 'User', 'globalStorage', 'state.vscdb'),
+    path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Cursor', 'User', 'globalStorage', 'state.vscdb'),
+  ].find(f => fs.existsSync(f));
+  if (!file) return null;
+  let db = null;
+  try {
+    const { DatabaseSync } = await import('node:sqlite');
+    db = new DatabaseSync(file, { readOnly: true });
+    const rows = db.prepare("SELECT substr(key, 10, 36) AS id, json_extract(value, '$.createdAt') AS at FROM cursorDiskKV WHERE key >= 'bubbleId:' AND key < 'bubbleId;'").all();
+    const map = new Map();
+    for (const r of rows) { const t = Date.parse(r.at); if (!t) continue; let a = map.get(r.id); if (!a) map.set(r.id, a = []); a.push(t); }
+    for (const a of map.values()) a.sort((x, y) => x - y);
+    return map;
+  } catch { return null; } finally { try { db && db.close(); } catch {} }
+}
+
 export async function scanCursor(ctx, dir, onFile) {
   const files = walk(path.join(dir, 'projects'), n => n.endsWith('.jsonl')).filter(f => /[\\/]agent-transcripts[\\/]/.test(f));
+  const times = ctx.cursorTimes === undefined ? (ctx.cursorTimes = await cursorMessageTimes()) : ctx.cursorTimes;
+  if (!times) ctx.notes.push("Cursor: only your own turns carry a time here, so Cursor hours are a floor (Node 22.5 or newer reads the agent's times too).");
   for (const file of files) {
     const id = path.basename(file, '.jsonl');
     if (!claim(ctx, 'cursor', id)) continue;
@@ -197,17 +221,32 @@ export async function scanCursor(ctx, dir, onFile) {
     S.project = cursorProject(file.split(/[\\/]projects[\\/]/)[1]?.split(/[\\/]/)[0] || 'unknown');
     extraFor(ctx, 'cursor').files++;
     let mtime = 0; try { mtime = fs.statSync(file).mtimeMs; } catch {}
+    const prompts = [], replies = [];
+    let lastTs = 0;
     try {
       for await (const l of linesOf(file)) {
         if (!l.startsWith('{"role":"')) continue;
         let o; try { o = JSON.parse(l); } catch { continue; }
         const text = textOf(o.message && o.message.content);
-        if (o.role === 'user') addPrompt(ctx, S, cursorTime(text) || S.last || mtime, cursorQuery(text));
-        else if (o.role === 'assistant') addReply(ctx, S, 0, text.replace(/\[REDACTED\]/g, ''), null);
+        if (o.role === 'user') { lastTs = cursorTime(text) || lastTs || mtime; prompts.push({ ts: lastTs, text: cursorQuery(text) }); }
+        else if (o.role === 'assistant') replies.push(text.replace(/\[REDACTED\]/g, ''));
       }
     } catch (e) { ctx.notes.push(`Cursor: could not read ${path.basename(file)} (${e.message})`); }
+    // Your turns and the agent's message times, in clock order.
+    const events = prompts.map(p => ({ ts: p.ts, text: p.text }));
+    for (const t of (times && times.get(id)) || []) events.push({ ts: t });
+    events.sort((a, b) => a.ts - b.ts);
+    for (const e of events) { if (e.text !== undefined) addPrompt(ctx, S, e.ts, e.text); else touch(ctx, S, e.ts); }
+    for (const r of replies) addReply(ctx, S, 0, r, null);
     finish(ctx, S);
     if (onFile) onFile();
+  }
+  // Chats that exist in Cursor's database but have no transcript file: time only, no prompts.
+  if (times) for (const [id, ts] of times) {
+    if (!claim(ctx, 'cursor', id)) continue;
+    const S = newSession('cursor', id, null);
+    for (const t of ts) touch(ctx, S, t);
+    finish(ctx, S);
   }
   return files.length;
 }

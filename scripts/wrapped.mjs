@@ -7,7 +7,7 @@
 //                    [--chat <claude.ai export>] [--chatgpt <ChatGPT export>]
 //                    [--claude-dir <dir>] [--codex-dir <dir>] [--cursor-dir <dir>]   (repeatable: other computers' copies)
 //                    [--import <folder of .jsonl>] [--merge <file from --export>] [--export <file>]
-//                    [--skip codex,cursor] [--keep-automated]
+//                    [--dictation-dir <dir>] [--skip codex,cursor,dictation] [--keep-automated]
 //
 // Built on Claude Wrapped by Nate Herk (MIT).
 import fs from 'node:fs';
@@ -21,6 +21,7 @@ import { execSync, spawn } from 'node:child_process';
 import { scanChatExport } from './chat-export.mjs';
 import { AUTO_MIN_SESSIONS, applyTally, toolName } from './common.mjs';
 import { makeCtx, scanCodex, scanCursor, scanChatGPT, scanImport } from './tools.mjs';
+import { scanDictation, addDictation } from './dictation.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL = path.resolve(HERE, '..');
@@ -41,6 +42,7 @@ const dirs = (first, more) => [...new Set([first, ...more].filter(Boolean).map(d
 const CLAUDE_DIRS = SKIP.has('claude') ? [] : dirs(process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), args('claude-dir'));
 const CODEX_DIRS = SKIP.has('codex') ? [] : dirs(process.env.CODEX_HOME || path.join(home, '.codex'), args('codex-dir'));
 const CURSOR_DIRS = SKIP.has('cursor') ? [] : dirs(path.join(home, '.cursor'), args('cursor-dir'));
+const DICTATION_DIRS = SKIP.has('dictation') ? [] : dirs(path.join(home, 'Documents', 'superwhisper', 'recordings'), args('dictation-dir'));
 const CHATGPT = args('chatgpt'), IMPORTS = args('import'), MERGES = args('merge');
 const log = (...a) => process.stderr.write(a.join(' ') + '\n');
 
@@ -190,6 +192,10 @@ const history = []; // { ts, text?, project? }
 const statsDaily = [];
 for (const cd of CLAUDE_DIRS) { try { statsDaily.push(...(JSON.parse(fs.readFileSync(path.join(cd, 'stats-cache.json'), 'utf8')).dailyActivity || [])); } catch {} }
 
+// ---------- dictation (words spoken instead of typed; kept apart from AI hours) ----------
+const dictation = scanDictation(YEAR, DICTATION_DIRS);
+if (dictation.recordings) log(`  Dictation: ${dictation.recordings.toLocaleString()} recordings, ${dictation.words.toLocaleString()} words`);
+
 // ---------- other computers (--merge files written by --export) ----------
 const b64map = m => zlib.gzipSync(Buffer.from(m.buffer, m.byteOffset, m.byteLength)).toString('base64');
 for (const f of MERGES) {
@@ -201,6 +207,7 @@ for (const f of MERGES) {
     for (const [t, e] of Object.entries(m.extra || {})) { const x = (extra[t] ||= { tokens: 0, models: {}, files: 0 }); x.tokens += e.tokens || 0; x.files += e.files || 0; for (const [k, n] of Object.entries(e.models || {})) x.models[k] = (x.models[k] || 0) + n; }
     for (const k of m.claudeDays || []) claudeDays.add(k);
     for (const h of m.history || []) history.push({ ts: h, remote: true });
+    addDictation(dictation, m.dictation);
     log(`  merged ${path.basename(f)}: ${(m.A.sessions || []).length.toLocaleString()} sessions from another computer`);
   } catch (e) { log(`  --merge ${f}: skipped (${e.message})`); }
 }
@@ -219,7 +226,7 @@ if (EXPORT) {
   const strip = s => ({ ...s, cwd: null, project: 'Another computer', tally: s.tally ? { ...s.tally, first: null } : undefined });
   const out = { kind: 'ai-wrapped-export', version: 1, year: YEAR, host: os.hostname(), generatedAt: new Date().toISOString(),
     A: { ...A, sessions: A.sessions.map(strip), firstPrompt: null }, maps: Object.fromEntries(Object.entries(maps).map(([t, m]) => [t, b64map(m)])),
-    extra, claudeDays: [...claudeDays], history: history.filter(h => !h.remote).map(h => h.ts) };
+    extra, dictation, claudeDays: [...claudeDays], history: history.filter(h => !h.remote).map(h => h.ts) };
   fs.mkdirSync(path.dirname(EXPORT), { recursive: true });
   fs.writeFileSync(EXPORT, JSON.stringify(out));
   log(`\nExported ${A.sessions.length.toLocaleString()} sessions to ${EXPORT}`);
@@ -463,6 +470,7 @@ const coverageGap = codeFirstDay ? Math.round((new Date(codeFirstDay) - new Date
 const data = {
   version: 2, year: YEAR, name, generatedAt: new Date().toISOString(),
   stack, multi: stack.length > 1, automation,
+  dictation: dictation.words ? { recordings: dictation.recordings, words: dictation.words, hours: Math.round(dictation.minutes / 6) / 10, days: dictation.days, sources: dictation.sources } : null,
   coverage: { firstDay, lastDay: activeDayKeys.at(-1) || null, codeFirstDay, partial: coverageGap > 20, fromHistoryDays: extraDays, files: totalFiles, chat: !!chat },
   totals: {
     sessions: sessionsMain.length + (A.extraSessions || 0), prompts: A.prompts || 0, replies: A.assistantTurns || 0,
@@ -520,6 +528,7 @@ if (stack.length > 1) {
   log(`  Hours overlap when two tools run at once, so the total above (${t.activeHours.toLocaleString()}) is lower than the sum of the rows.`);
 }
 if (chat) log(`Claude app: ${chat.conversations.toLocaleString()} chats, ${chat.messages.toLocaleString()} messages, ${chat.artifacts} artifacts.`);
+if (data.dictation) log(`Dictation: ${data.dictation.words.toLocaleString()} words spoken over ${data.dictation.hours} hours (kept apart from the AI hours).`);
 if (data.coverage.partial) log(`Note: your Claude Code history starts ${codeFirstDay}. Claude Code deletes transcripts after 30 days unless cleanupPeriodDays is raised.`);
 console.log(htmlPath);
 

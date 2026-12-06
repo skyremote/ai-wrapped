@@ -14,17 +14,18 @@ Built on [Claude Wrapped](https://github.com/nateherkai/claude-wrapped) by Nate 
 |---|---|---|
 | Claude Code | `~/.claude/projects` on this computer | Nothing |
 | Codex (ChatGPT's coding agent) | `~/.codex/sessions` and `~/.codex/archived_sessions` | Nothing |
-| Cursor | `~/.cursor/projects/*/agent-transcripts` | Nothing |
+| Cursor | `~/.cursor/projects/*/agent-transcripts`, plus message times from Cursor's `state.vscdb` | Nothing |
 | ChatGPT (the app and chatgpt.com) | Your data export | Export it, then add `--chatgpt <zip>` |
 | Claude app (claude.ai) | Your data export | Export it, then add `--chat <zip>` |
 | Grok Bot, Gemini, anything else | An import folder you fill | See "Import folder" below |
+| Dictation (superwhisper) | `~/Documents/superwhisper/recordings` | Nothing |
 | Your other computers | A file made with `--export` | See "More than one computer" below |
 
 Tools without history are skipped. If you only use Claude Code, you get the same story Claude Wrapped gives you.
 
 ## Install
 
-You need [Claude Code](https://claude.com/claude-code) and Node 18 or newer (`node --version`). Node 22.15 or newer also reads Codex's archived sessions.
+You need [Claude Code](https://claude.com/claude-code) and Node 18 or newer (`node --version`). Use Node 22.15 or newer if you use Codex: Codex compresses its older sessions, and older Node versions cannot open them.
 
 **Easiest:** open Claude Code and paste this:
 
@@ -66,7 +67,8 @@ Options:
 | `--merge <file>` | Add another computer's `--export` file |
 | `--export <file>` | Write this computer's counts to one file, then stop |
 | `--claude-dir`, `--codex-dir`, `--cursor-dir <dir>` | Read an extra copy of a tool's folder. Repeatable |
-| `--skip codex,cursor` | Leave tools out |
+| `--dictation-dir <dir>` | Read an extra copy of a superwhisper recordings folder. Repeatable |
+| `--skip codex,cursor,dictation` | Leave tools out |
 | `--keep-automated` | Count scheduled and scripted runs as yours |
 | `--out <dir>`, `--no-open` | Where the page goes, and whether it opens |
 
@@ -74,8 +76,9 @@ Options:
 
 - **Hours are wall-clock hours with an AI working or being prompted.** Gaps over 10 minutes are cut. Two tools running in the same minute count once. The page also shows the summed total ("your agents logged X hours"), which is higher when you run sessions side by side.
 - **Scheduled runs do not count as you.** If the same opening prompt starts five or more sessions, those sessions are treated as a cron job or a script. Their hours stay, because the AI did the work. Their prompts and skills are left out, so a nightly job cannot become your top skill. `--keep-automated` switches this off.
-- **Cursor hours are a floor.** Cursor's transcripts put a time on your turns only, so the agent's own working time between two of your prompts is capped like any other gap.
+- **Cursor's working time comes from Cursor's own database** (`state.vscdb`), which times every message the agent wrote. That needs Node 22.5 or newer. On older Node only your own turns carry a time, so Cursor hours are a floor.
 - **Value and top-percent are Claude Code only.** They use Anthropic's list prices and Anthropic's published Claude Code benchmark. Tokens from other tools are shown on the stack slide and are not priced.
+- **Dictation is counted on its own.** The words you spoke and the hours you spent speaking get their own slide. They are never added to the hours an AI spent working.
 - **A session counts once.** A copied session folder, a forked Codex session that replays its parent, and the same chat in two exports are all counted once.
 
 ## ChatGPT and Claude app chats

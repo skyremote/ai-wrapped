@@ -13,13 +13,14 @@ It reads, when present:
 - **Claude Code** session logs (`~/.claude/projects`). Always read.
 - **Codex** rollouts (`~/.codex/sessions`, `~/.codex/archived_sessions`). This is the ChatGPT coding agent.
 - **Cursor** agent transcripts (`~/.cursor/projects/*/agent-transcripts`).
+- **Dictation** from superwhisper (`~/Documents/superwhisper/recordings`). Shown on its own slide and never added to the AI hours.
 - **A ChatGPT export** (`--chatgpt`) and **a claude.ai export** (`--chat`), only when the person provides one.
 - **An import folder** (`--import`) of plain JSONL rows, for Grok Bot, Gemini or any tool with no reader.
 - **Another computer's file** (`--merge`), made there with `--export`.
 
 ## Run it
 
-1. Check Node is there (18 or newer; 22.15 or newer also reads Codex's archived sessions):
+1. Check Node is there (18 or newer; 22.15 or newer if they use Codex, because Codex compresses its older sessions and older Node cannot open them):
 
    ```bash
    node --version
@@ -53,7 +54,7 @@ It reads, when present:
 
 - Hours are wall-clock hours with an AI working or being prompted, gaps over 10 minutes cut, and a minute with two tools running counted once. `totals.claudeHours` is the summed total across side-by-side sessions.
 - An opening prompt that starts five or more sessions marks those sessions as scheduled or scripted. Their hours stay. Their prompts and skills are left out.
-- Cursor hours are a floor, because its transcripts time the person's turns only.
+- Cursor's working time is read from Cursor's own database when Node 22.5 or newer is present. On older Node only the person's turns carry a time, so Cursor hours are a floor.
 - Value and top-percent are Claude Code only (Anthropic list prices and Anthropic's published benchmark). Other tools' tokens are shown, not priced.
 - Never estimate a missing tool. A tool with no data has no row.
 
@@ -69,5 +70,6 @@ It reads, when present:
 - `scripts/scan-worker.mjs`: parses Claude Code transcripts.
 - `scripts/tools.mjs`: readers for Codex, Cursor, a ChatGPT export and the import folder.
 - `scripts/chat-export.mjs`: reads a claude.ai export.
+- `scripts/dictation.mjs`: counts dictated words and hours from superwhisper recordings.
 - `scripts/common.mjs`: scoring rules every reader shares.
 - `assets/template.html`: the story player, music engine and share card. The data is inlined, so the output is one self-contained HTML file.
