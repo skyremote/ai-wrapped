@@ -432,7 +432,7 @@ if (D.dictation && D.dictation.words) {
   const DI = D.dictation;
   const share = T.promptWords ? Math.min(1, DI.words / Math.max(DI.words, T.promptWords)) : 0;
   add({ id: 'dictation', theme: 'violet', dur: 8500, energy: 3, html: () => `
-    ${shapes([{k:'ring',x:56,y:-8,w:60,c:'#C8F43A',t:10,o:.7},{k:'circle',x:-16,y:76,w:40,c:'#FF7AB8',o:.5}])}
+    ${shapes([{k:'ring',x:70,y:-16,w:44,c:'#C8F43A',t:10,o:.7},{k:'circle',x:-16,y:76,w:40,c:'#FF7AB8',o:.5}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">Out loud</div>
       <div class="h1 a mt1" style="--d:.2s">You said <span data-count="${DI.words}">0</span> words out loud.</div>
